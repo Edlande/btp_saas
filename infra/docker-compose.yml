@@ -1,0 +1,515 @@
+# =============================================================================
+# Neria — Stack Infrastructure & Plateforme Complète (7 Microservices + 3 Portails)
+# Usage :
+#   make up-infra  -> Datastores + Traefik uniquement
+#   make up-all    -> Toute la plateforme (profil `app` : 7 services + 3 portails)
+# =============================================================================
+
+name: ${COMPOSE_PROJECT_NAME:-neria-btp}
+
+x-node-service-common: &node-service-common
+  profiles:
+    - app
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - btp_edge
+    - btp_data
+
+x-portal-common: &portal-common
+  profiles:
+    - app
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  depends_on:
+    traefik:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+    interval: 15s
+    timeout: 5s
+    retries: 3
+    start_period: 10s
+  networks:
+    - btp_edge
+
+services:
+  # ===========================================================================
+  # INFRASTRUCTURE & DATASTORES (démarrés par défaut avec `make up-infra`)
+  # ===========================================================================
+
+  # ---------------------------------------------------------------------------
+  # 1. Passerelle API, WebSocket & 3 Portails — Traefik v3
+  # ---------------------------------------------------------------------------
+  traefik:
+    image: traefik:v3.3
+    container_name: neria-traefik
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "${TRAEFIK_HTTP_PORT:-80}:80"
+      - "${TRAEFIK_DASHBOARD_PORT:-8080}:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - btp_edge
+
+  # ---------------------------------------------------------------------------
+  # 2. PostgreSQL 16 Alpine — 7 bases & 7 utilisateurs strictement isolés
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: neria-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER est requis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est requis}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      DB_IDENTITY_PASSWORD: ${DB_IDENTITY_PASSWORD:?DB_IDENTITY_PASSWORD est requis}
+      DB_PROJECTS_PASSWORD: ${DB_PROJECTS_PASSWORD:?DB_PROJECTS_PASSWORD est requis}
+      DB_JOURNAL_PASSWORD: ${DB_JOURNAL_PASSWORD:?DB_JOURNAL_PASSWORD est requis}
+      DB_MEDIA_PASSWORD: ${DB_MEDIA_PASSWORD:?DB_MEDIA_PASSWORD est requis}
+      DB_CHAT_PASSWORD: ${DB_CHAT_PASSWORD:?DB_CHAT_PASSWORD est requis}
+      DB_DOCUMENTS_PASSWORD: ${DB_DOCUMENTS_PASSWORD:?DB_DOCUMENTS_PASSWORD est requis}
+      DB_NOTIFICATIONS_PASSWORD: ${DB_NOTIFICATIONS_PASSWORD:?DB_NOTIFICATIONS_PASSWORD est requis}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - btp_data
+
+  # ---------------------------------------------------------------------------
+  # 3. RabbitMQ 3.13 Management Alpine — Exchange btp.events + DLQ btp.events.dlq
+  # ---------------------------------------------------------------------------
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: neria-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?RABBITMQ_DEFAULT_USER est requis}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS est requis}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_DEFAULT_VHOST:-/}
+    ports:
+      - "${RABBITMQ_AMQP_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 25s
+    networks:
+      - btp_data
+
+  # ---------------------------------------------------------------------------
+  # 4. Redis 7 Alpine — Cache, Rate-Limit, Socket.IO Adapter, BullMQ
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: neria-redis
+    restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD est requis}
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - "${REDIS_PASSWORD}"
+      - --maxmemory
+      - "256mb"
+      - --maxmemory-policy
+      - "noeviction"
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - btp_data
+
+  # ---------------------------------------------------------------------------
+  # 5. Stockage Objet S3-Compatible (SeaweedFS Apache-2.0 — remplace MinIO archivé)
+  # ---------------------------------------------------------------------------
+  minio:
+    image: chrislusf/seaweedfs:latest
+    container_name: neria-s3
+    restart: unless-stopped
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?MINIO_ROOT_USER est requis}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD est requis}
+    command: server -dir=/data -s3 -s3.port=9000 -master.port=9333
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9333"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9333/cluster/status >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - btp_data
+
+  # ---------------------------------------------------------------------------
+  # 6. Gotenberg 8 — Génération PDF mensuel (Chromium + LibreOffice)
+  # ---------------------------------------------------------------------------
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    container_name: neria-gotenberg
+    restart: unless-stopped
+    ports:
+      - "${GOTENBERG_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - btp_data
+
+  # ===========================================================================
+  # 7 MICROSERVICES NODE.JS 22 LTS (profil `app` — `make up-all`)
+  # ===========================================================================
+
+  identity-service:
+    <<: *node-service-common
+    container_name: neria-identity-service
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.node-service
+      args:
+        SERVICE_NAME: identity-service
+        SERVICE_PORT: 3001
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      HOST: 0.0.0.0
+      PORT: 3001
+      DATABASE_URL: "postgresql://btp_identity_user:${DB_IDENTITY_PASSWORD}@postgres:5432/btp_identity?schema=public"
+      RABBITMQ_URL: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:-}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379"
+      JWT_ISSUER: ${JWT_ISSUER:-https://api.neria.ci}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-neria-btp}
+      ENABLE_DEV_OTP_PREVIEW: ${ENABLE_DEV_OTP_PREVIEW:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  projects-service:
+    <<: *node-service-common
+    container_name: neria-projects-service
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.node-service
+      args:
+        SERVICE_NAME: projects-service
+        SERVICE_PORT: 3002
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      HOST: 0.0.0.0
+      PORT: 3002
+      DATABASE_URL: "postgresql://btp_projects_user:${DB_PROJECTS_PASSWORD}@postgres:5432/btp_projects?schema=public"
+      RABBITMQ_URL: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:-}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379"
+      JWKS_URL: ${JWKS_URL:-http://identity-service:3001/v1/.well-known/jwks.json}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3002/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  journal-service:
+    <<: *node-service-common
+    container_name: neria-journal-service
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.node-service
+      args:
+        SERVICE_NAME: journal-service
+        SERVICE_PORT: 3003
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      HOST: 0.0.0.0
+      PORT: 3003
+      DATABASE_URL: "postgresql://btp_journal_user:${DB_JOURNAL_PASSWORD}@postgres:5432/btp_journal?schema=public"
+      RABBITMQ_URL: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:-}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379"
+      JWKS_URL: ${JWKS_URL:-http://identity-service:3001/v1/.well-known/jwks.json}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3003/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  media-service:
+    <<: *node-service-common
+    container_name: neria-media-service
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.node-service
+      args:
+        SERVICE_NAME: media-service
+        SERVICE_PORT: 3004
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      HOST: 0.0.0.0
+      PORT: 3004
+      DATABASE_URL: "postgresql://btp_media_user:${DB_MEDIA_PASSWORD}@postgres:5432/btp_media?schema=public"
+      RABBITMQ_URL: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:-}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379"
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      S3_BUCKET_MEDIA: ${MINIO_BUCKET_MEDIA:-btp-media}
+      JWKS_URL: ${JWKS_URL:-http://identity-service:3001/v1/.well-known/jwks.json}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3004/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  chat-service:
+    <<: *node-service-common
+    container_name: neria-chat-service
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.node-service
+      args:
+        SERVICE_NAME: chat-service
+        SERVICE_PORT: 3005
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      HOST: 0.0.0.0
+      PORT: 3005
+      DATABASE_URL: "postgresql://btp_chat_user:${DB_CHAT_PASSWORD}@postgres:5432/btp_chat?schema=public"
+      RABBITMQ_URL: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:-}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379"
+      JWKS_URL: ${JWKS_URL:-http://identity-service:3001/v1/.well-known/jwks.json}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3005/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  documents-service:
+    <<: *node-service-common
+    container_name: neria-documents-service
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.node-service
+      args:
+        SERVICE_NAME: documents-service
+        SERVICE_PORT: 3006
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      HOST: 0.0.0.0
+      PORT: 3006
+      DATABASE_URL: "postgresql://btp_documents_user:${DB_DOCUMENTS_PASSWORD}@postgres:5432/btp_documents?schema=public"
+      RABBITMQ_URL: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:-}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379"
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      S3_BUCKET_DOCUMENTS: ${MINIO_BUCKET_DOCUMENTS:-btp-documents}
+      GOTENBERG_URL: http://gotenberg:3000
+      JWKS_URL: ${JWKS_URL:-http://identity-service:3001/v1/.well-known/jwks.json}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      gotenberg:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3006/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  notifications-service:
+    <<: *node-service-common
+    container_name: neria-notifications-service
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.node-service
+      args:
+        SERVICE_NAME: notifications-service
+        SERVICE_PORT: 3007
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      HOST: 0.0.0.0
+      PORT: 3007
+      DATABASE_URL: "postgresql://btp_notifications_user:${DB_NOTIFICATIONS_PASSWORD}@postgres:5432/btp_notifications?schema=public"
+      RABBITMQ_URL: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/${RABBITMQ_DEFAULT_VHOST:-}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379"
+      JWKS_URL: ${JWKS_URL:-http://identity-service:3001/v1/.well-known/jwks.json}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3007/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # ===========================================================================
+  # 3 PORTAILS WEB (profil `app` — `make up-all`)
+  # ===========================================================================
+
+  # Portail 1 : Site Grand Public / Landing Page (`/` sur localhost)
+  web:
+    <<: *portal-common
+    container_name: neria-web
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.pwa
+      args:
+        APP_DIR: web
+        APP_PACKAGE: "@neria/web"
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/v1}
+        VITE_WS_URL: ${VITE_WS_URL:-/ws/chat}
+
+  # Portail 2 : Espace Personnel Propriétaires & Prestataires (`/app` ou `app.localhost`)
+  pwa:
+    <<: *portal-common
+    container_name: neria-pwa
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.pwa
+      args:
+        APP_DIR: pwa
+        APP_PACKAGE: "@neria/pwa"
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/v1}
+        VITE_WS_URL: ${VITE_WS_URL:-/ws/chat}
+
+  # Portail 3 : Cockpit Super-Admin Fondateur (`/admin` ou `admin.localhost`)
+  admin:
+    <<: *portal-common
+    container_name: neria-admin
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.pwa
+      args:
+        APP_DIR: admin
+        APP_PACKAGE: "@neria/admin"
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/v1}
+        VITE_WS_URL: ${VITE_WS_URL:-/ws/chat}
+
+# =============================================================================
+# Réseaux isolés
+# - btp_edge : Passerelle Traefik <-> 7 Microservices & 3 Portails Web
+# - btp_data : 7 Microservices <-> PostgreSQL, RabbitMQ, Redis, MinIO, Gotenberg
+# =============================================================================
+networks:
+  btp_edge:
+    name: btp_edge
+    driver: bridge
+  btp_data:
+    name: btp_data
+    driver: bridge
+
+# =============================================================================
+# Volumes persistants
+# =============================================================================
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  redis_data:
+  minio_data:

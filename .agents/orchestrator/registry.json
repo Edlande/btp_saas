@@ -1,0 +1,71 @@
+{
+  "project": "neria-saas-btp",
+  "version": "2.0.0",
+  "orchestrator": {
+    "id": "orchestrator",
+    "name": "Orchestrateur Neria (4 Agents Consolidés)",
+    "spec_file": ".agents/orchestrator/ORCHESTRATOR.md",
+    "skill_file": ".agents/skills/orchestrator/SKILL.md",
+    "rules": [
+      "visual_first_anti_ai",
+      "contract_first",
+      "zero_file_collision",
+      "official_docs_lookup_required",
+      "qa_gate_before_done"
+    ]
+  },
+  "subagents": [
+    {
+      "id": "product-design",
+      "role": "Visuel, Design System & 3 Portails Frontend (Web, PWA, Admin)",
+      "prompt_file": ".agents/subagents/product-design.md",
+      "enable_write_tools": true,
+      "owned_paths": [
+        "design/",
+        "apps/web/",
+        "apps/pwa/",
+        "apps/admin/"
+      ],
+      "depends_on": [],
+      "recommended_model": "pro"
+    },
+    {
+      "id": "backend-api",
+      "role": "Contrats OpenAPI/Events & 7 Microservices Node.js/TypeScript",
+      "prompt_file": ".agents/subagents/backend-api.md",
+      "enable_write_tools": true,
+      "owned_paths": [
+        "contracts/",
+        "packages/btp-shared/",
+        "services/"
+      ],
+      "depends_on": [],
+      "recommended_model": "inherit"
+    },
+    {
+      "id": "ops-qa",
+      "role": "Docker, Infrastructure Traefik, Tests E2E & Audit Sécurité",
+      "prompt_file": ".agents/subagents/ops-qa.md",
+      "enable_write_tools": true,
+      "owned_paths": [
+        "infra/",
+        "Makefile",
+        ".github/workflows/",
+        "tests/"
+      ],
+      "depends_on": ["backend-api", "product-design"],
+      "recommended_model": "inherit"
+    },
+    {
+      "id": "brand-growth",
+      "role": "Branding, Affiches, LinkedIn & Conquête Marché",
+      "prompt_file": ".agents/subagents/brand-growth.md",
+      "enable_write_tools": true,
+      "owned_paths": [
+        "marketing/"
+      ],
+      "depends_on": [],
+      "recommended_model": "inherit"
+    }
+  ]
+}

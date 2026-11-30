@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DocumentCategory {
+  plan
+  permit
+  contract
+  invoice
+  other
+}
+
+enum DocumentVisibility {
+  all_members
+  professionals_only
+}
+
+enum KycDocumentKind {
+  acd
+  land_title
+  village_attestation
+  building_permit
+  national_id
+  passport
+  rccm_license
+}
+
+enum AntivirusStatus {
+  pending
+  clean
+  infected
+}
+
+enum KycVerificationStatus {
+  pending_scan
+  pending_review
+  approved
+  needs_complement
+  rejected
+  quarantined
+}
+
+enum ReportStatus {
+  generating
+  ready
+  shared
+}
+
+model Document {
+  id              String             @id @db.Uuid
+  organization_id String             @db.Uuid
+  project_id      String             @db.Uuid
+  category        DocumentCategory
+  title           String             @db.VarChar(180)
+  current_version Int                @default(1)
+  visibility      DocumentVisibility @default(all_members)
+  created_at      DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime           @updatedAt @db.Timestamptz(6)
+
+  versions DocumentVersion[]
+
+  @@index([organization_id, project_id])
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id                  String   @id @db.Uuid
+  organization_id     String   @db.Uuid
+  document_id         String   @db.Uuid
+  version_number      Int
+  media_id            String   @db.Uuid
+  uploaded_by_user_id String   @db.Uuid
+  checksum_sha256     String   @db.VarChar(64)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  document Document @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@unique([document_id, version_number])
+  @@index([organization_id, document_id])
+  @@map("document_versions")
+}
+
+model KycDocument {
+  id                     String                @id @db.Uuid
+  organization_id        String                @db.Uuid
+  project_id             String?               @db.Uuid
+  uploader_user_id       String                @db.Uuid
+  document_kind          KycDocumentKind
+  title                  String                @db.VarChar(180)
+  mime_type              String                @db.VarChar(80)
+  size_bytes             Int
+  checksum_sha256        String                @db.VarChar(64)
+  storage_bucket         String                @default("btp-documents") @db.VarChar(80)
+  encrypted_s3_key       String                @db.Text
+  encryption_algorithm   String                @default("AES-256-GCM") @db.VarChar(40)
+  antivirus_status       AntivirusStatus       @default(pending)
+  verification_status    KycVerificationStatus @default(pending_scan)
+  reviewed_by_admin_id   String?               @db.Uuid
+  review_reason          String?               @db.Text
+  reviewed_at            DateTime?             @db.Timestamptz(6)
+  purge_scheduled_at     DateTime?             @db.Timestamptz(6)
+  created_at             DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime              @updatedAt @db.Timestamptz(6)
+
+  audit_logs DocumentAccessAudit[]
+
+  @@index([organization_id])
+  @@index([verification_status, created_at])
+  @@map("kyc_documents")
+}
+
+model DocumentAccessAudit {
+  id              String   @id @db.Uuid
+  organization_id String?  @db.Uuid
+  kyc_document_id String   @db.Uuid
+  actor_user_id   String   @db.Uuid
+  actor_role      String   @db.VarChar(40)
+  action          String   @db.VarChar(60)
+  watermark_text  String?  @db.VarChar(300)
+  ip_address      String?  @db.VarChar(80)
+  correlation_id  String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  kyc_document KycDocument @relation(fields: [kyc_document_id], references: [id], onDelete: Cascade)
+
+  @@index([kyc_document_id, created_at])
+  @@index([actor_user_id, created_at])
+  @@map("document_access_audit")
+}
+
+model Report {
+  id                     String       @id @db.Uuid
+  organization_id        String       @db.Uuid
+  project_id             String       @db.Uuid
+  version_number         Int          @default(1)
+  period_start           DateTime     @db.Date
+  period_end             DateTime     @db.Date
+  status                 ReportStatus @default(generating)
+  pdf_s3_key             String?      @db.VarChar(255)
+  snapshot_json          Json
+  legal_disclaimer       String       @db.Text
+  signed_by_architect_id String?      @db.Uuid
+  shared_token_hash      String?      @db.VarChar(64)
+  shared_at              DateTime?    @db.Timestamptz(6)
+  created_at             DateTime     @default(now()) @db.Timestamptz(6)
+
+  @@index([organization_id, project_id])
+  @@map("reports")
+}
+
+model LocalProjectMember {
+  project_id      String    @db.Uuid
+  user_id         String    @db.Uuid
+  organization_id String    @db.Uuid
+  full_name       String    @db.VarChar(180)
+  project_role    String    @db.VarChar(40)
+  revoked_at      DateTime? @db.Timestamptz(6)
+
+  @@id([project_id, user_id])
+  @@index([organization_id, project_id])
+  @@map("local_project_members")
+}
+
+model LocalMilestoneSummary {
+  milestone_id    String   @id @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  title           String   @db.VarChar(180)
+  weight_pct      Float
+  progress_pct    Int
+  status          String   @db.VarChar(40)
+  updated_at      DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([project_id])
+  @@map("local_milestones_summary")
+}
+
+model LocalJournalEntry {
+  entry_id        String   @id @db.Uuid
+  organization_id String   @db.Uuid
+  project_id      String   @db.Uuid
+  entry_type      String   @db.VarChar(40)
+  severity        String   @db.VarChar(40)
+  body            String   @db.Text
+  geo_status      String   @db.VarChar(40)
+  captured_at     DateTime @db.Timestamptz(6)
+
+  @@index([project_id, captured_at])
+  @@map("local_journal_entries")
+}
+
+model LocalBudgetSummary {
+  project_id          String   @id @db.Uuid
+  organization_id     String   @db.Uuid
+  planned_budget_fcfa BigInt
+  spent_fcfa          BigInt
+  updated_at          DateTime @updatedAt @db.Timestamptz(6)
+
+  @@map("local_budget_summary")
+}
+
+model OutboxEvent {
+  id              String    @id @db.Uuid
+  event_type      String    @db.VarChar(120)
+  event_version   Int       @default(1)
+  routing_key     String    @db.VarChar(160)
+  organization_id String    @db.Uuid
+  project_id      String?   @db.Uuid
+  correlation_id  String    @db.Uuid
+  payload         Json
+  published_at    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([published_at, created_at])
+  @@index([organization_id])
+  @@map("outbox_events")
+}
+
+model ProcessedEvent {
+  event_id     String   @id @db.Uuid
+  event_type   String   @db.VarChar(120)
+  processed_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("processed_events")
+}
+
+model IdempotencyKey {
+  key           String   @id @db.VarChar(120)
+  request_hash  String   @db.VarChar(64)
+  response_code Int
+  response_body Json
+  expires_at    DateTime @db.Timestamptz(6)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([expires_at])
+  @@map("idempotency_keys")
+}

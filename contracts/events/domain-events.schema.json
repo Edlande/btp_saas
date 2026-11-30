@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.neria.ci/events/domain-events.schema.json",
+  "title": "NeriaDomainEventsCatalog",
+  "description": "Catalogue complet des payloads d'événements métier v1 de la plateforme Neria / Dreamer (RabbitMQ exchange btp.events).",
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "IsoDateTimeUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "UserRegistered": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["user_id", "full_name", "phone_e164", "global_role"],
+      "properties": {
+        "user_id": { "$ref": "#/$defs/Uuid" },
+        "full_name": { "type": "string" },
+        "phone_e164": { "type": "string" },
+        "email": { "type": ["string", "null"], "format": "email" },
+        "global_role": { "type": "string", "enum": ["owner", "professional", "admin", "super_admin"] }
+      }
+    },
+    "OrganizationCreated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["organization_id", "name", "type", "owner_user_id"],
+      "properties": {
+        "organization_id": { "$ref": "#/$defs/Uuid" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["individual", "architect_firm", "contractor", "developer"] },
+        "owner_user_id": { "$ref": "#/$defs/Uuid" }
+      }
+    },
+    "SubscriptionChanged": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["organization_id", "plan_code", "max_active_projects", "status", "is_readonly"],
+      "properties": {
+        "organization_id": { "$ref": "#/$defs/Uuid" },
+        "plan_code": { "type": "string", "enum": ["pilot_free", "diaspora_15k", "pro_40k", "enterprise"] },
+        "max_active_projects": { "type": "integer", "minimum": 0 },
+        "status": { "type": "string", "enum": ["active", "past_due_readonly", "cancelled"] },
+        "is_readonly": { "type": "boolean" }
+      }
+    },
+    "LegalConsentAccepted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["consent_id", "user_id", "document_type", "document_version", "accepted_at", "ip_address"],
+      "properties": {
+        "consent_id": { "$ref": "#/$defs/Uuid" },
+        "user_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "type": ["string", "null"], "format": "uuid" },
+        "document_type": { "type": "string", "enum": ["cgu_intermediary", "privacy_policy_artci", "project_disclaimer"] },
+        "document_version": { "type": "string" },
+        "accepted_at": { "$ref": "#/$defs/IsoDateTimeUtc" },
+        "ip_address": { "type": "string" },
+        "user_agent": { "type": ["string", "null"] }
+      }
+    },
+    "ProjectCreated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "name", "construction_type", "latitude", "longitude", "geofence_radius_m", "created_by_user_id"],
+      "properties": {
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "name": { "type": "string" },
+        "construction_type": { "type": "string", "enum": ["villa", "immeuble", "renovation", "autre"] },
+        "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+        "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+        "geofence_radius_m": { "type": "integer", "minimum": 50, "maximum": 2000 },
+        "planned_budget_fcfa": { "type": "integer", "minimum": 0 },
+        "created_by_user_id": { "$ref": "#/$defs/Uuid" }
+      }
+    },
+    "ProjectLocationUpdated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "latitude", "longitude", "geofence_radius_m", "updated_by_user_id"],
+      "properties": {
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+        "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+        "geofence_radius_m": { "type": "integer", "minimum": 50, "maximum": 2000 },
+        "updated_by_user_id": { "$ref": "#/$defs/Uuid" }
+      }
+    },
+    "MemberGranted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "user_id", "full_name", "project_role", "granted_at"],
+      "properties": {
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "user_id": { "$ref": "#/$defs/Uuid" },
+        "full_name": { "type": "string" },
+        "project_role": { "type": "string", "enum": ["owner", "contractor", "architect", "inspector"] },
+        "granted_at": { "$ref": "#/$defs/IsoDateTimeUtc" }
+      }
+    },
+    "MemberRevoked": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "user_id", "revoked_by_user_id", "revoked_at"],
+      "properties": {
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "user_id": { "$ref": "#/$defs/Uuid" },
+        "revoked_by_user_id": { "$ref": "#/$defs/Uuid" },
+        "revoked_at": { "$ref": "#/$defs/IsoDateTimeUtc" }
+      }
+    },
+    "MilestoneCompleted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "milestone_id", "title", "completed_by_user_id", "auto_validate_at"],
+      "properties": {
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "milestone_id": { "$ref": "#/$defs/Uuid" },
+        "title": { "type": "string" },
+        "completed_by_user_id": { "$ref": "#/$defs/Uuid" },
+        "auto_validate_at": { "$ref": "#/$defs/IsoDateTimeUtc" }
+      }
+    },
+    "MilestoneValidated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "milestone_id", "actor_user_id", "mode"],
+      "properties": {
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "milestone_id": { "$ref": "#/$defs/Uuid" },
+        "actor_user_id": { "type": ["string", "null"], "format": "uuid" },
+        "mode": { "type": "string", "enum": ["validated", "auto_validated"] },
+        "comment": { "type": ["string", "null"] }
+      }
+    },
+    "MilestoneContested": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "milestone_id", "actor_user_id", "reason"],
+      "properties": {
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "milestone_id": { "$ref": "#/$defs/Uuid" },
+        "actor_user_id": { "$ref": "#/$defs/Uuid" },
+        "reason": { "type": "string", "minLength": 3 }
+      }
+    },
+    "BudgetThresholdExceeded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project_id", "budget_line_id", "label", "threshold_pct", "planned_amount_fcfa", "spent_amount_fcfa"],
+      "properties": {
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "budget_line_id": { "$ref": "#/$defs/Uuid" },
+        "label": { "type": "string" },
+        "threshold_pct": { "type": "integer", "enum": [90, 100] },
+        "planned_amount_fcfa": { "type": "integer", "minimum": 0 },
+        "spent_amount_fcfa": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "JournalEntryAdded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["journal_entry_id", "project_id", "author_user_id", "entry_type", "severity", "geo_status", "captured_at"],
+      "properties": {
+        "journal_entry_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "milestone_id": { "type": ["string", "null"], "format": "uuid" },
+        "author_user_id": { "$ref": "#/$defs/Uuid" },
+        "entry_type": { "type": "string", "enum": ["update", "incident", "delivery", "inspection"] },
+        "severity": { "type": "string", "enum": ["normal", "important", "critical"] },
+        "geo_status": { "type": "string", "enum": ["verified_on_site", "outside_geofence", "no_gps", "gallery_import"] },
+        "captured_at": { "$ref": "#/$defs/IsoDateTimeUtc" }
+      }
+    },
+    "IncidentReported": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["journal_entry_id", "project_id", "author_user_id", "severity", "summary", "bypass_quiet_hours"],
+      "properties": {
+        "journal_entry_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "author_user_id": { "$ref": "#/$defs/Uuid" },
+        "severity": { "type": "string", "enum": ["normal", "important", "critical"] },
+        "summary": { "type": "string" },
+        "bypass_quiet_hours": { "type": "boolean" }
+      }
+    },
+    "GeoVerificationFlagged": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["journal_entry_id", "project_id", "author_user_id", "geo_status", "distance_from_site_m", "geofence_radius_m", "captured_at"],
+      "properties": {
+        "journal_entry_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "author_user_id": { "$ref": "#/$defs/Uuid" },
+        "geo_status": { "type": "string", "enum": ["outside_geofence", "no_gps", "gallery_import"] },
+        "distance_from_site_m": { "type": ["number", "null"], "minimum": 0 },
+        "geofence_radius_m": { "type": "integer", "minimum": 50 },
+        "latitude": { "type": ["number", "null"] },
+        "longitude": { "type": ["number", "null"] },
+        "captured_at": { "$ref": "#/$defs/IsoDateTimeUtc" }
+      }
+    },
+    "MediaUploaded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["media_id", "project_id", "context_type", "context_id", "sha256_hash"],
+      "properties": {
+        "media_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "context_type": { "type": "string", "enum": ["journal", "chat", "document", "expense"] },
+        "context_id": { "$ref": "#/$defs/Uuid" },
+        "sha256_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    },
+    "MediaProcessed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["media_id", "project_id", "context_type", "context_id", "thumb_s3_key"],
+      "properties": {
+        "media_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "context_type": { "type": "string", "enum": ["journal", "chat", "document", "expense"] },
+        "context_id": { "$ref": "#/$defs/Uuid" },
+        "thumb_s3_key": { "type": "string" },
+        "medium_s3_key": { "type": ["string", "null"] }
+      }
+    },
+    "MediaRejected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["media_id", "project_id", "context_type", "context_id", "reason"],
+      "properties": {
+        "media_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "context_type": { "type": "string", "enum": ["journal", "chat", "document", "expense"] },
+        "context_id": { "$ref": "#/$defs/Uuid" },
+        "reason": { "type": "string" }
+      }
+    },
+    "ChatMessagePosted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["message_id", "channel_id", "project_id", "sender_user_id", "message_type", "mentions", "created_at"],
+      "properties": {
+        "message_id": { "$ref": "#/$defs/Uuid" },
+        "channel_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "sender_user_id": { "$ref": "#/$defs/Uuid" },
+        "message_type": { "type": "string", "enum": ["text", "media", "location", "system_event"] },
+        "body_preview": { "type": ["string", "null"], "maxLength": 240 },
+        "media_id": { "type": ["string", "null"], "format": "uuid" },
+        "mentions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Uuid" }
+        },
+        "created_at": { "$ref": "#/$defs/IsoDateTimeUtc" }
+      }
+    },
+    "DocumentAdded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_id", "project_id", "category", "title", "version_number", "uploaded_by_user_id"],
+      "properties": {
+        "document_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "category": { "type": "string", "enum": ["plan", "permit", "contract", "invoice", "other"] },
+        "title": { "type": "string" },
+        "version_number": { "type": "integer", "minimum": 1 },
+        "uploaded_by_user_id": { "$ref": "#/$defs/Uuid" }
+      }
+    },
+    "KycDocumentSubmitted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kyc_document_id", "uploader_user_id", "document_kind", "antivirus_status", "checksum_sha256", "submitted_at"],
+      "properties": {
+        "kyc_document_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "type": ["string", "null"], "format": "uuid" },
+        "uploader_user_id": { "$ref": "#/$defs/Uuid" },
+        "document_kind": { "type": "string", "enum": ["acd", "land_title", "village_attestation", "building_permit", "national_id", "passport", "rccm_license"] },
+        "antivirus_status": { "type": "string", "enum": ["pending", "clean", "infected"] },
+        "checksum_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "submitted_at": { "$ref": "#/$defs/IsoDateTimeUtc" }
+      }
+    },
+    "KycDocumentReviewed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kyc_document_id", "uploader_user_id", "reviewed_by_admin_id", "decision", "reviewed_at"],
+      "properties": {
+        "kyc_document_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "type": ["string", "null"], "format": "uuid" },
+        "uploader_user_id": { "$ref": "#/$defs/Uuid" },
+        "reviewed_by_admin_id": { "$ref": "#/$defs/Uuid" },
+        "decision": { "type": "string", "enum": ["approved", "rejected"] },
+        "reason": { "type": ["string", "null"] },
+        "purge_scheduled_at": { "type": ["string", "null"], "format": "date-time" },
+        "reviewed_at": { "$ref": "#/$defs/IsoDateTimeUtc" }
+      }
+    },
+    "ReportGenerated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["report_id", "project_id", "version_number", "period_start", "period_end"],
+      "properties": {
+        "report_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "version_number": { "type": "integer", "minimum": 1 },
+        "period_start": { "type": "string", "format": "date" },
+        "period_end": { "type": "string", "format": "date" }
+      }
+    },
+    "ReportShared": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["report_id", "project_id", "shared_by_user_id", "share_url", "shared_at"],
+      "properties": {
+        "report_id": { "$ref": "#/$defs/Uuid" },
+        "project_id": { "$ref": "#/$defs/Uuid" },
+        "shared_by_user_id": { "$ref": "#/$defs/Uuid" },
+        "share_url": { "type": "string", "format": "uri" },
+        "shared_at": { "$ref": "#/$defs/IsoDateTimeUtc" }
+      }
+    }
+  }
+}

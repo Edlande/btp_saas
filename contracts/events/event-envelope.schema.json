@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.neria.ci/events/event-envelope.schema.json",
+  "title": "NeriaDomainEventEnvelope",
+  "description": "Enveloppe JSON immuable (v1) pour tous les événements métier publiés sur l'exchange RabbitMQ btp.events.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "event_version",
+    "occurred_at",
+    "producer",
+    "correlation_id",
+    "organization_id",
+    "payload"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "Identifiant unique UUID v7 de l'événement (utilisé pour l'idempotence dans processed_events)."
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 120,
+      "description": "Nom métier PascalCase de l'événement (ex: JournalEntryAdded, KycDocumentSubmitted)."
+    },
+    "event_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Version entière du schéma de payload."
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Horodatage ISO 8601 UTC de survenance du fait métier."
+    },
+    "producer": {
+      "type": "string",
+      "enum": [
+        "identity-service",
+        "projects-service",
+        "journal-service",
+        "media-service",
+        "chat-service",
+        "documents-service",
+        "notifications-service"
+      ],
+      "description": "Microservice producteur propriétaire du fait métier."
+    },
+    "correlation_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifiant de corrélation bout-en-bout propagé depuis X-Correlation-Id."
+    },
+    "organization_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifiant du tenant (cloisonnement multi-tenant obligatoire)."
+    },
+    "project_id": {
+      "type": ["string", "null"],
+      "format": "uuid",
+      "description": "Identifiant du projet chantier si l'événement est rattaché à un projet (utilisé dans l'en-tête x-project-id)."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Charge utile métier spécifique à event_type et event_version."
+    }
+  }
+}

@@ -1,0 +1,366 @@
+# =============================================================================
+# Neria — Configuration dynamique Traefik v3
+# Routage :
+#   - 3 Portails Web : `/` (web), `/app` & `app.localhost` (pwa), `/admin` & `admin.localhost` (admin)
+#   - 7 Microservices REST `/v1/*` (dont `/v1/public/waitlist`, `/v1/kyc-documents`, `/v1/admin/*`)
+#   - WebSocket temps réel `/ws/chat`
+# Middlewares : CORS, en-têtes sécurité, rate-limiting, stripPrefix portails
+# =============================================================================
+
+http:
+  middlewares:
+    cors-btp:
+      headers:
+        accessControlAllowMethods:
+          - "GET"
+          - "POST"
+          - "PATCH"
+          - "PUT"
+          - "DELETE"
+          - "OPTIONS"
+        accessControlAllowHeaders:
+          - "Authorization"
+          - "Content-Type"
+          - "Accept"
+          - "Idempotency-Key"
+          - "If-Match"
+          - "X-Correlation-Id"
+          - "X-Organization-Id"
+        accessControlExposeHeaders:
+          - "X-Correlation-Id"
+          - "ETag"
+        accessControlAllowOriginList:
+          - "http://localhost"
+          - "http://localhost:8000"
+          - "http://app.localhost"
+          - "http://app.localhost:8000"
+          - "http://admin.localhost"
+          - "http://admin.localhost:8000"
+          - "http://localhost:5173"
+          - "http://127.0.0.1:5173"
+          - "http://localhost:5174"
+          - "http://localhost:5175"
+          - "http://localhost:4173"
+        accessControlAllowCredentials: true
+        accessControlMaxAge: 86400
+        addVaryHeader: true
+
+    security-headers:
+      headers:
+        frameDeny: true
+        contentTypeNosniff: true
+        referrerPolicy: "strict-origin-when-cross-origin"
+        permissionsPolicy: "geolocation=(self), camera=(self), microphone=()"
+        customResponseHeaders:
+          X-Powered-By: ""
+          Server: ""
+
+    rate-limit-api:
+      rateLimit:
+        average: 100
+        burst: 50
+        period: 1s
+
+    rate-limit-otp:
+      rateLimit:
+        average: 5
+        burst: 10
+        period: 1m
+
+    rate-limit-waitlist:
+      rateLimit:
+        average: 10
+        burst: 15
+        period: 1m
+
+    strip-app-prefix:
+      stripPrefix:
+        prefixes:
+          - "/app"
+
+    strip-admin-prefix:
+      stripPrefix:
+        prefixes:
+          - "/admin"
+
+    api-chain:
+      chain:
+        middlewares:
+          - cors-btp
+          - security-headers
+          - rate-limit-api
+
+    otp-chain:
+      chain:
+        middlewares:
+          - cors-btp
+          - security-headers
+          - rate-limit-otp
+
+    waitlist-chain:
+      chain:
+        middlewares:
+          - cors-btp
+          - security-headers
+          - rate-limit-waitlist
+
+  routers:
+    # =========================================================================
+    # API REST `/v1/*` & WEBSOCKET `/ws/chat` (priorités 100 à 300)
+    # =========================================================================
+
+    # -------------------------------------------------------------------------
+    # 1. identity-service (port 3001) — OTP, Waitlist Publique, Auth, Admin
+    # -------------------------------------------------------------------------
+    identity-otp:
+      rule: "Path(`/v1/auth/otp/request`)"
+      entryPoints:
+        - web
+      priority: 300
+      middlewares:
+        - otp-chain
+      service: identity-service
+
+    public-waitlist:
+      rule: "Path(`/v1/public/waitlist`)"
+      entryPoints:
+        - web
+      priority: 280
+      middlewares:
+        - waitlist-chain
+      service: identity-service
+
+    identity-admin-api:
+      rule: "PathPrefix(`/v1/admin`)"
+      entryPoints:
+        - web
+      priority: 150
+      middlewares:
+        - api-chain
+      service: identity-service
+
+    identity-api:
+      rule: "PathPrefix(`/v1/auth`) || Path(`/v1/.well-known/jwks.json`) || Path(`/v1/me`) || PathPrefix(`/v1/organizations`) || PathPrefix(`/v1/subscriptions`)"
+      entryPoints:
+        - web
+      priority: 100
+      middlewares:
+        - api-chain
+      service: identity-service
+
+    # -------------------------------------------------------------------------
+    # 2. notifications-service (port 3007) — priorité > /v1/me
+    # -------------------------------------------------------------------------
+    notifications-api:
+      rule: "Path(`/v1/me/notification-preferences`) || PathPrefix(`/v1/notifications`) || PathPrefix(`/v1/webhooks`)"
+      entryPoints:
+        - web
+      priority: 200
+      middlewares:
+        - api-chain
+      service: notifications-service
+
+    # -------------------------------------------------------------------------
+    # 3. journal-service (port 3003) — priorité > /v1/projects
+    # -------------------------------------------------------------------------
+    journal-api:
+      rule: "PathRegexp(`^/v1/projects/[^/]+/journal(/.*)?$`)"
+      entryPoints:
+        - web
+      priority: 200
+      middlewares:
+        - api-chain
+      service: journal-service
+
+    # -------------------------------------------------------------------------
+    # 4. media-service (port 3004)
+    # -------------------------------------------------------------------------
+    media-api:
+      rule: "PathPrefix(`/v1/media`)"
+      entryPoints:
+        - web
+      priority: 200
+      middlewares:
+        - api-chain
+      service: media-service
+
+    # -------------------------------------------------------------------------
+    # 5. chat-service (port 3005) — REST + WebSocket /ws/chat
+    # -------------------------------------------------------------------------
+    chat-rest-api:
+      rule: "PathRegexp(`^/v1/projects/[^/]+/channels(/.*)?$`) || PathPrefix(`/v1/channels`)"
+      entryPoints:
+        - web
+      priority: 200
+      middlewares:
+        - api-chain
+      service: chat-service
+
+    chat-ws:
+      rule: "PathPrefix(`/ws/chat`)"
+      entryPoints:
+        - web
+      priority: 250
+      middlewares:
+        - cors-btp
+        - security-headers
+      service: chat-service
+
+    # -------------------------------------------------------------------------
+    # 6. documents-service (port 3006) — Coffre-fort KYC, Admin KYC, Rapports PDF
+    # -------------------------------------------------------------------------
+    documents-admin-kyc-api:
+      rule: "PathPrefix(`/v1/admin/kyc-documents`)"
+      entryPoints:
+        - web
+      priority: 260
+      middlewares:
+        - api-chain
+      service: documents-service
+
+    documents-kyc-api:
+      rule: "PathPrefix(`/v1/kyc-documents`)"
+      entryPoints:
+        - web
+      priority: 220
+      middlewares:
+        - api-chain
+      service: documents-service
+
+    documents-api:
+      rule: "PathRegexp(`^/v1/projects/[^/]+/(documents|reports)(/.*)?$`) || PathPrefix(`/v1/reports`)"
+      entryPoints:
+        - web
+      priority: 200
+      middlewares:
+        - api-chain
+      service: documents-service
+
+    # -------------------------------------------------------------------------
+    # 7. projects-service (port 3002)
+    # -------------------------------------------------------------------------
+    projects-api:
+      rule: "PathPrefix(`/v1/milestone-templates`) || PathPrefix(`/v1/projects`)"
+      entryPoints:
+        - web
+      priority: 100
+      middlewares:
+        - api-chain
+      service: projects-service
+
+    # =========================================================================
+    # 3 PORTAILS WEB (priorités 10 à 60 — inférieures aux routes /v1/* et /ws/*)
+    # =========================================================================
+
+    # Portail 3 : Cockpit Super-Admin Fondateur (`admin.localhost` ou `/admin`)
+    portal-admin-host:
+      rule: "Host(`admin.localhost`)"
+      entryPoints:
+        - web
+      priority: 60
+      middlewares:
+        - security-headers
+      service: portal-admin
+
+    portal-admin-path:
+      rule: "PathPrefix(`/admin`)"
+      entryPoints:
+        - web
+      priority: 60
+      middlewares:
+        - security-headers
+        - strip-admin-prefix
+      service: portal-admin
+
+    # Portail 2 : Espace Personnel PWA (`app.localhost` ou `/app`)
+    portal-pwa-host:
+      rule: "Host(`app.localhost`)"
+      entryPoints:
+        - web
+      priority: 50
+      middlewares:
+        - security-headers
+      service: portal-pwa
+
+    portal-pwa-path:
+      rule: "PathPrefix(`/app`)"
+      entryPoints:
+        - web
+      priority: 50
+      middlewares:
+        - security-headers
+        - strip-app-prefix
+      service: portal-pwa
+
+    # Portail 1 : Site Grand Public / Landing Page (`/` par défaut)
+    portal-web:
+      rule: "PathPrefix(`/`)"
+      entryPoints:
+        - web
+      priority: 10
+      middlewares:
+        - security-headers
+      service: portal-web
+
+  services:
+    # 7 Microservices Backend
+    identity-service:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://identity-service:3001"
+
+    projects-service:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://projects-service:3002"
+
+    journal-service:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://journal-service:3003"
+
+    media-service:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://media-service:3004"
+
+    chat-service:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://chat-service:3005"
+
+    documents-service:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://documents-service:3006"
+
+    notifications-service:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://notifications-service:3007"
+
+    # 3 Portails Frontend (Nginx non-root port 8080)
+    portal-web:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://web:8080"
+
+    portal-pwa:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://pwa:8080"
+
+    portal-admin:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://admin:8080"

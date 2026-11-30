@@ -1,0 +1,25 @@
+{
+  "name": "@neria/projects-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Microservice Projects BTP (Projets, Geofencing, Jalons pondérés RG-02, Validations RG-06, Participants RG-41, Budget FCFA RG-30/RG-31)",
+  "type": "module",
+  "main": "./dist/server.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/server.js",
+    "test": "node --test dist/**/*.test.js"
+  },
+  "dependencies": {
+    "@neria/btp-shared": "0.1.0",
+    "fastify": "^5.3.0",
+    "jose": "^6.0.11",
+    "uuid": "^14.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.0"
+  }
+}

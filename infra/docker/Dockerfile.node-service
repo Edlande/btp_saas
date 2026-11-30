@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1
+# =============================================================================
+# Neria — Dockerfile Microservices Node.js 22 LTS Alpine (Fastify 5 + @neria/btp-shared)
+# Sans Corepack (npm natif + IPv4-first), image finale non-root avec dumb-init.
+# =============================================================================
+
+ARG NODE_VERSION=22-alpine
+
+FROM node:${NODE_VERSION} AS runner
+
+ARG SERVICE_NAME
+ARG SERVICE_PORT=3000
+
+RUN test -n "$SERVICE_NAME" || (echo "ARG SERVICE_NAME requis" && exit 1)
+RUN apk add --no-cache openssl dumb-init
+
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    NODE_OPTIONS="--dns-result-order=ipv4first" \
+    HOST=0.0.0.0 \
+    PORT=${SERVICE_PORT}
+
+# Copie du package.json du service + installation des dépendances runtime (dont uuid/zod pour @neria/btp-shared)
+COPY services/${SERVICE_NAME}/package.json ./package.json
+RUN node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));if(p.dependencies)delete p.dependencies['@neria/btp-shared'];p.dependencies=Object.assign({uuid:'^14.0.0',zod:'^4.0.0'},p.dependencies||{});fs.writeFileSync('package.json',JSON.stringify(p,null,2));" && \
+    npm install --omit=dev --no-audit --no-fund --prefer-offline
+
+# Copie de la bibliothèque partagée compilée APRÈS npm install (pour éviter le pruning npm)
+COPY --chown=node:node packages/btp-shared/package.json ./node_modules/@neria/btp-shared/package.json
+COPY --chown=node:node packages/btp-shared/dist ./node_modules/@neria/btp-shared/dist
+
+# Copie du code compilé et du schéma Prisma
+COPY --chown=node:node services/${SERVICE_NAME}/dist ./dist
+COPY --chown=node:node services/${SERVICE_NAME}/prisma ./prisma
+RUN chown -R node:node /app
+
+USER node
+
+EXPOSE ${SERVICE_PORT}
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO- "http://127.0.0.1:${PORT}/health" || exit 1
+
+ENTRYPOINT ["/usr/bin/dumb-init", "--"]
+CMD ["node", "dist/server.js"]

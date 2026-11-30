@@ -1,0 +1,20 @@
+{
+  "name": "Neria — Suivi de chantier BTP",
+  "short_name": "Neria",
+  "description": "Espace personnel de suivi de chantier géolocalisé, hors connexion et sécurisé (Côte d'Ivoire & Diaspora).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8FA",
+  "theme_color": "#18181B",
+  "lang": "fr",
+  "orientation": "portrait-primary",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2318181B'/%3E%3Cpath d='M36 144h120M48 144V72l48-28 48 28v72M76 144v-38h40v38' stroke='%23FFFFFF' stroke-width='12' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

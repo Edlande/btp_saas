@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum JournalEntryType {
+  update
+  incident
+  delivery
+  inspection
+}
+
+enum EntrySeverity {
+  normal
+  important
+  critical
+}
+
+enum GeoStatus {
+  verified_on_site
+  outside_geofence
+  no_gps
+  gallery_import
+}
+
+enum EntrySyncStatus {
+  pending_media
+  complete
+}
+
+enum MediaRefType {
+  photo
+  video
+}
+
+enum CaptureSource {
+  camera_capture
+  gallery_import
+}
+
+enum MediaRefStatus {
+  pending
+  processed
+  rejected
+}
+
+enum ProjectRole {
+  owner
+  contractor
+  architect
+  inspector
+}
+
+model JournalEntry {
+  id                   String           @id @db.Uuid
+  organization_id      String           @db.Uuid
+  project_id           String           @db.Uuid
+  milestone_id         String?          @db.Uuid
+  author_user_id       String           @db.Uuid
+  client_entry_id      String           @db.Uuid
+  entry_type           JournalEntryType
+  severity             EntrySeverity    @default(normal)
+  tags                 String[]         @default([])
+  body                 String           @db.Text
+  captured_at          DateTime         @db.Timestamptz(6)
+  latitude             Float?
+  longitude            Float?
+  gps_accuracy_m       Float?           @db.Real
+  distance_from_site_m Float?           @db.Real
+  geo_status           GeoStatus
+  sync_status          EntrySyncStatus  @default(complete)
+  current_version      Int              @default(1)
+  created_at           DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime         @updatedAt @db.Timestamptz(6)
+  deleted_at           DateTime?        @db.Timestamptz(6)
+
+  versions   JournalEntryVersion[]
+  media_refs JournalMediaRef[]
+
+  @@unique([project_id, client_entry_id])
+  @@index([organization_id])
+  @@index([organization_id, project_id, captured_at])
+  @@index([organization_id, project_id, geo_status])
+  @@map("journal_entries")
+}
+
+model JournalEntryVersion {
+  id                String   @id @db.Uuid
+  organization_id   String   @db.Uuid
+  journal_entry_id  String   @db.Uuid
+  version_number    Int
+  body              String   @db.Text
+  tags              String[] @default([])
+  edited_by_user_id String   @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  entry JournalEntry @relation(fields: [journal_entry_id], references: [id], onDelete: Restrict)
+
+  @@unique([journal_entry_id, version_number])
+  @@index([organization_id])
+  @@index([journal_entry_id])
+  @@map("journal_entry_versions")
+}
+
+model JournalMediaRef {
+  id               String         @id @db.Uuid
+  organization_id  String         @db.Uuid
+  journal_entry_id String         @db.Uuid
+  media_id         String         @db.Uuid
+  media_type       MediaRefType   @default(photo)
+  source           CaptureSource  @default(camera_capture)
+  status           MediaRefStatus @default(pending)
+  thumb_key        String?        @db.VarChar(512)
+  captured_at      DateTime       @db.Timestamptz(6)
+  latitude         Float?
+  longitude        Float?
+  created_at       DateTime       @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime       @updatedAt @db.Timestamptz(6)
+
+  entry JournalEntry @relation(fields: [journal_entry_id], references: [id], onDelete: Restrict)
+
+  @@index([organization_id])
+  @@index([journal_entry_id])
+  @@index([media_id])
+  @@map("journal_media_refs")
+}
+
+model LocalProjectMember {
+  project_id      String      @db.Uuid
+  user_id         String      @db.Uuid
+  organization_id String      @db.Uuid
+  project_role    ProjectRole
+  revoked_at      DateTime?   @db.Timestamptz(6)
+  synced_at       DateTime    @default(now()) @db.Timestamptz(6)
+
+  @@id([project_id, user_id])
+  @@index([organization_id])
+  @@index([user_id])
+  @@map("local_project_members")
+}
+
+model LocalProjectGeofence {
+  project_id        String   @id @db.Uuid
+  organization_id   String   @db.Uuid
+  latitude          Float
+  longitude         Float
+  geofence_radius_m Int      @default(200)
+  updated_at        DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([organization_id])
+  @@map("local_project_geofences")
+}
+
+model OutboxEvent {
+  id              String    @id @db.Uuid
+  event_type      String    @db.VarChar(120)
+  event_version   Int       @default(1)
+  routing_key     String    @db.VarChar(180)
+  project_id      String?   @db.Uuid
+  organization_id String    @db.Uuid
+  correlation_id  String    @db.Uuid
+  payload         Json
+  published_at    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([published_at])
+  @@index([organization_id])
+  @@map("outbox_events")
+}
+
+model ProcessedEvent {
+  event_id      String   @id @db.Uuid
+  consumer_name String   @db.VarChar(120)
+  processed_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("processed_events")
+}
+
+model IdempotencyKey {
+  key             String   @id @db.VarChar(128)
+  request_hash    String   @db.VarChar(64)
+  response_status Int
+  response_body   Json
+  expires_at      DateTime @db.Timestamptz(6)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([expires_at])
+  @@map("idempotency_keys")
+}

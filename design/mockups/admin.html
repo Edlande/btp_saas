@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neria — Cockpit Super-Admin (Vue Globale Fondateur)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       NERIA — COCKPIT SUPER-ADMIN (DESIGN SYSTEM V2 · ULTRA-ÉPURÉ BORDER-FIRST)
+       ========================================================================== */
+    :root {
+      --bg-canvas: #F7F8FA;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F9FAFB;
+      --bg-hover: #F3F4F6;
+      --bg-pill-active: #F3F4F6;
+
+      --border-default: #EAECF0;
+      --border-strong: #D1D5DB;
+      --border-width: 1px;
+
+      --ink-primary: #18181B;
+      --ink-primary-hover: #27272A;
+      --accent: #D97706;
+      --accent-hover: #B45309;
+      --accent-soft: rgba(217, 119, 6, 0.10);
+
+      --text-primary: #111827;
+      --text-secondary: #6B7280;
+      --text-tertiary: #9CA3AF;
+      --text-inverse: #FFFFFF;
+
+      --status-verified: #047857;
+      --status-verified-bg: #ECFDF5;
+      --status-verified-dot: #10B981;
+
+      --status-danger: #B91C1C;
+      --status-danger-bg: #FEF2F2;
+      --status-danger-dot: #EF4444;
+
+      --status-warning: #B45309;
+      --status-warning-bg: #FFFBEB;
+      --status-warning-dot: #D97706;
+
+      --status-neutral: #4B5563;
+      --status-neutral-bg: #F3F4F6;
+      --status-neutral-dot: #9CA3AF;
+
+      --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-modal: 0 20px 44px -12px rgba(15, 23, 42, 0.16);
+
+      --radius-card: 14px;
+      --radius-control: 10px;
+      --radius-sm: 8px;
+      --radius-pill: 9999px;
+
+      --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    [data-theme="sunlight"] {
+      --bg-canvas: #FFFFFF;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F3F4F6;
+      --bg-hover: #E5E7EB;
+      --bg-pill-active: #E5E7EB;
+      --border-default: #18181B;
+      --border-strong: #000000;
+      --border-width: 1.5px;
+      --ink-primary: #000000;
+      --ink-primary-hover: #18181B;
+      --accent: #92400E;
+      --accent-hover: #78350F;
+      --accent-soft: #FEF3C7;
+      --text-primary: #000000;
+      --text-secondary: #1F2937;
+      --text-tertiary: #374151;
+      --shadow-subtle: none;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+
+    /* ==========================================================================
+       BARRE DE PRÉVISUALISATION DISCRÈTE (3 PORTAILS · 44px)
+       ========================================================================== */
+    .proto-bar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      height: 44px;
+      background: var(--bg-card);
+      border-bottom: var(--border-width) solid var(--border-default);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .proto-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .proto-brand strong { color: var(--text-primary); font-weight: 600; }
+    .proto-portals, .seg {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .proto-portals a, .seg button {
+      text-decoration: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+    .proto-portals a:hover, .seg button:hover { color: var(--text-primary); }
+    .proto-portals a.active, .seg button.active {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    /* ==========================================================================
+       SHELL ADMIN — SIDEBAR CLAIRE 220px + ZONE PRINCIPALE
+       ========================================================================== */
+    .admin-shell {
+      display: flex;
+      min-height: calc(100vh - 44px);
+    }
+    .sidebar {
+      width: 228px;
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border-right: var(--border-width) solid var(--border-default);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      position: sticky;
+      top: 44px;
+      height: calc(100vh - 44px);
+      overflow-y: auto;
+    }
+    .logo-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px 16px;
+    }
+    .logo-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--ink-primary);
+      color: var(--text-inverse);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .logo-text {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .logo-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: block;
+    }
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-tertiary);
+      padding: 0 10px;
+      margin: 8px 0 6px;
+    }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .nav-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      text-decoration: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-item svg { width: 16px; height: 16px; stroke-width: 1.6; flex-shrink: 0; }
+    .nav-item:hover { background: var(--bg-subtle); color: var(--text-primary); }
+    .nav-item.active {
+      background: var(--bg-pill-active);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    .nav-badge {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--status-warning-bg);
+      color: var(--status-warning);
+    }
+
+    .sidebar-footer {
+      border-top: var(--border-width) solid var(--border-default);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* ==========================================================================
+       CONTENU PRINCIPAL
+       ========================================================================== */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      padding: 28px 32px 48px;
+      max-width: 1320px;
+    }
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .page-title {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0 0 4px;
+    }
+    .page-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    /* BOUTONS & PILULES */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: var(--radius-control);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      border: var(--border-width) solid transparent;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+    .btn-primary { background: var(--ink-primary); color: var(--text-inverse); }
+    .btn-primary:hover { background: var(--ink-primary-hover); }
+    .btn-secondary { background: var(--bg-card); color: var(--text-primary); border-color: var(--border-default); }
+    .btn-secondary:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .btn-danger-ghost { background: var(--status-danger-bg); color: var(--status-danger); }
+    .btn-danger-ghost:hover { filter: brightness(0.96); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .pill-verified { background: var(--status-verified-bg); color: var(--status-verified); }
+    .pill-verified::before { background: var(--status-verified-dot); }
+    .pill-warning { background: var(--status-warning-bg); color: var(--status-warning); }
+    .pill-warning::before { background: var(--status-warning-dot); }
+    .pill-danger { background: var(--status-danger-bg); color: var(--status-danger); }
+    .pill-danger::before { background: var(--status-danger-dot); }
+    .pill-neutral { background: var(--status-neutral-bg); color: var(--status-neutral); }
+    .pill-neutral::before { background: var(--status-neutral-dot); }
+
+    /* CARTES & GRILLES */
+    .card {
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-subtle);
+      padding: 20px 22px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .kpi-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+    .kpi-val {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      margin: 8px 0 6px;
+      color: var(--text-primary);
+    }
+    .kpi-foot { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+
+    .stack { display: flex; flex-direction: column; gap: 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; }
+
+    /* TABLEAUX ULTRA-ÉPURÉS */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 10px 12px;
+      border-bottom: var(--border-width) solid var(--border-default);
+      white-space: nowrap;
+    }
+    td {
+      padding: 13px 12px;
+      border-bottom: var(--border-width) solid var(--border-default);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-subtle); }
+
+    /* INFRA & DOCKER */
+    .infra-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .svc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border: var(--border-width) solid var(--border-default);
+      border-radius: 10px;
+      background: var(--bg-subtle);
+    }
+    .svc-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .svc-meta { font-size: 11.5px; color: var(--text-secondary); }
+
+    /* FILTRES RECHERCHE */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      height: 34px;
+      padding: 0 12px;
+      border: var(--border-width) solid var(--border-default);
+      border-radius: 8px;
+      background: var(--bg-card);
+      font-size: 12.5px;
+      min-width: 220px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--ink-primary); }
+
+    /* JOURNAL D'AUDIT */
+    .audit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .audit-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border: var(--border-width) solid var(--border-default);
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      font-size: 12.5px;
+    }
+
+    /* MODALE APERÇU FILIGRANÉ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.42);
+      display: grid;
+      place-items: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .modal {
+      width: 100%;
+      max-width: 640px;
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: 16px;
+      box-shadow: var(--shadow-modal);
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 16px 22px;
+      border-bottom: var(--border-width) solid var(--border-default);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-body { padding: 22px; }
+    .modal-foot {
+      padding: 14px 22px;
+      border-top: var(--border-width) solid var(--border-default);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* FEUILLE DOCUMENT AVEC FILIGRANE DYNAMIQUE */
+    .doc-canvas {
+      position: relative;
+      background: #FCFCFD;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 28px 26px;
+      min-height: 270px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .doc-watermark-layer {
+      position: absolute;
+      inset: -40px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 36px;
+      align-content: center;
+      justify-items: center;
+      transform: rotate(-24deg);
+      pointer-events: none;
+      opacity: 0.14;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: 0.08em;
+      text-align: center;
+    }
+    .doc-content {
+      position: relative;
+      z-index: 2;
+    }
+    .doc-line {
+      height: 8px;
+      background: #E5E7EB;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .infra-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 780px) {
+      .sidebar { display: none; }
+      .main-area { padding: 20px 16px 40px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRE DE PRÉVISUALISATION DISCRÈTE (3 PORTAILS) -->
+  <header class="proto-bar">
+    <div class="proto-brand">
+      <strong>Neria</strong>
+      <span>·</span>
+      <nav class="proto-portals" aria-label="Navigation entre les 3 portails">
+        <a href="landing.html">Portail Public</a>
+        <a href="index.html">Espace Utilisateur</a>
+        <a href="admin.html" class="active">Super-Admin</a>
+      </nav>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="pill pill-verified" style="font-size:11px;">Session MFA · Fondateur</span>
+      <div class="seg" role="group" aria-label="Contraste">
+        <button id="btnThemeNormal" class="active" onclick="setTheme('normal')">Normal</button>
+        <button id="btnThemeSun" onclick="setTheme('sunlight')">Plein Soleil</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="admin-shell">
+    <!-- SIDEBAR CLAIRE MINIMALISTE -->
+    <aside class="sidebar">
+      <div>
+        <div class="logo-lockup">
+          <div class="logo-mark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+          </div>
+          <div>
+            <div class="logo-text">Neria</div>
+            <span class="logo-sub">Super-Admin</span>
+          </div>
+        </div>
+
+        <div class="nav-group-label">Pilotage</div>
+        <nav class="nav-list">
+          <button class="nav-item active" data-tab="overview" onclick="switchSection('overview', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            Vue globale
+          </button>
+          <button class="nav-item" data-tab="kyc" onclick="switchSection('kyc', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Dossiers Terrain (KYC)
+            <span id="sidebarPendingBadge" class="nav-badge tabular">4</span>
+          </button>
+          <button class="nav-item" data-tab="users" onclick="switchSection('users', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Utilisateurs &amp; Pros
+          </button>
+          <button class="nav-item" data-tab="projects" onclick="switchSection('projects', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/></svg>
+            Chantiers actifs
+          </button>
+          <button class="nav-item" data-tab="infra" onclick="switchSection('infra', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            Serveurs &amp; Docker
+          </button>
+          <button class="nav-item" data-tab="billing" onclick="switchSection('billing', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            Abonnements
+          </button>
+          <button class="nav-item" data-tab="audit" onclick="switchSection('audit', this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Journal d'audit
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="nav-group-label" style="margin-top:0;">Accès rapides</div>
+        <a href="landing.html" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          Portail Public
+        </a>
+        <a href="index.html" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Espace Utilisateur
+        </a>
+      </div>
+    </aside>
+
+    <!-- ZONE PRINCIPALE -->
+    <main class="main-area">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Cockpit Super-Admin Neria</h1>
+          <p class="page-subtitle">Vue globale temps réel · Contrôle KYC foncier, 7 microservices Node.js &amp; audit sécurité</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button class="btn btn-secondary" onclick="refreshTelemetry()">Actualiser télémétrie</button>
+          <span class="pill pill-verified">Infra 7/7 OK · DLQ 0</span>
+        </div>
+      </div>
+
+      <!-- 4 KPIS GLOBAUX -->
+      <section class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">Utilisateurs actifs</div>
+          <div class="kpi-val tabular">148</div>
+          <div class="kpi-foot"><span class="pill pill-verified">+18 cette semaine</span></div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Projets en cours</div>
+          <div class="kpi-val tabular">42</div>
+          <div class="kpi-foot">Abidjan · Bingerville · Assinie</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Dossiers terrain en attente</div>
+          <div id="kpiPendingCount" class="kpi-val tabular" style="color:var(--accent);">4</div>
+          <div class="kpi-foot"><span id="kpiPendingPill" class="pill pill-warning">Vérification KYC requise</span></div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Santé infrastructure</div>
+          <div class="kpi-val tabular">7 / 7</div>
+          <div class="kpi-foot"><span class="pill pill-verified">p95 · <span id="kpiLatency">38</span> ms</span> · DLQ 0</div>
+        </div>
+      </section>
+
+      <div class="stack">
+        <!-- DOSSIERS DOCUMENTS TERRAIN (KYC / FONCIER) -->
+        <section id="sec-kyc" class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Dossiers Documents Terrain à vérifier (KYC &amp; Foncier)</h2>
+              <div class="card-sub">Stockage MinIO chiffré AES-256 · Scan ClamAV obligatoire · Filigrane dynamique à l'ouverture</div>
+            </div>
+            <span class="pill pill-neutral">Zero-Trust · URLs 5 min</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Déposant &amp; Projet</th>
+                  <th>Document sensible</th>
+                  <th>Sécurité fichier</th>
+                  <th>Statut</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="kycTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- MONITORING SERVEURS & DOCKER + JOURNAL D'AUDIT -->
+        <div class="grid-2">
+          <section id="sec-infra" class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Serveurs &amp; Conteneurs Docker</h2>
+                <div class="card-sub">Socle infrastructure + 7 microservices Node.js 22 LTS (Fastify + Prisma)</div>
+              </div>
+              <span class="pill pill-verified">DLQ RabbitMQ = 0</span>
+            </div>
+
+            <div style="font-size:11.5px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;">INFRASTRUCTURE &amp; DONNÉES</div>
+            <div class="infra-grid" id="infraCoreGrid" style="margin-bottom:16px;"></div>
+
+            <div style="font-size:11.5px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;">7 MICROSERVICES MÉTIER</div>
+            <div class="infra-grid" id="infraServicesGrid"></div>
+          </section>
+
+          <section id="sec-audit" class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Journal d'audit sécurité (Direct)</h2>
+                <div class="card-sub">Traçabilité immuable : consultations filigranées, décisions KYC, CGU</div>
+              </div>
+              <span class="pill pill-neutral" id="auditCountBadge">5 événements</span>
+            </div>
+            <div class="audit-list" id="auditList"></div>
+          </section>
+        </div>
+
+        <!-- UTILISATEURS, PROJETS & ABONNEMENTS -->
+        <div class="grid-2">
+          <section id="sec-users" class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Utilisateurs &amp; Chantiers actifs</h2>
+                <div class="card-sub">Vue globale multi-tenant (filtrable par nom, rôle ou localisation)</div>
+              </div>
+              <div class="filter-bar">
+                <input id="userSearch" class="search-input" type="text" placeholder="Rechercher un utilisateur ou chantier..." oninput="renderUsers()" />
+                <div class="seg" role="group" aria-label="Filtre rôle">
+                  <button class="active" onclick="setRoleFilter('all', this)">Tous</button>
+                  <button onclick="setRoleFilter('Propriétaire', this)">Propriétaires</button>
+                  <button onclick="setRoleFilter('Prestataire', this)">Pros BTP</button>
+                  <button onclick="setRoleFilter('Architecte', this)">Architectes</button>
+                </div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Utilisateur</th>
+                    <th>Rôle</th>
+                    <th>Chantier associé</th>
+                    <th>Avancement</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="sec-billing" class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Abonnements &amp; Revenus Pilote</h2>
+                <div class="card-sub">Forfaits en FCFA · Sans commission sur les travaux</div>
+              </div>
+              <span class="pill pill-verified">MRR actif</span>
+            </div>
+            <div style="margin-bottom:18px;">
+              <div class="kpi-label">Revenu mensuel récurrent (MRR estimé)</div>
+              <div class="kpi-val tabular" style="font-size:26px;margin-top:4px;">635 000 FCFA</div>
+              <div class="kpi-foot">21 comptes payants + 21 chantiers en pilote gratuit</div>
+            </div>
+            <div class="stack" style="gap:10px;">
+              <div class="svc-row">
+                <div>
+                  <div class="svc-name">Pilote Découverte (0 FCFA)</div>
+                  <div class="svc-meta">1er projet offert · conversion cible J+30</div>
+                </div>
+                <strong class="tabular">21 projets</strong>
+              </div>
+              <div class="svc-row">
+                <div>
+                  <div class="svc-name">Particuliers &amp; Diaspora (15 000 FCFA/mois)</div>
+                  <div class="svc-meta">Suivi à distance + coffre foncier AES-256</div>
+                </div>
+                <strong class="tabular">17 actifs</strong>
+              </div>
+              <div class="svc-row">
+                <div>
+                  <div class="svc-name">Pros &amp; Architectes (40 000 FCFA/mois)</div>
+                  <div class="svc-meta">Multi-chantiers &amp; rapports PDF cabinet</div>
+                </div>
+                <strong class="tabular">9 actifs</strong>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODALE APERÇU FILIGRANÉ DOCUMENT TERRAIN -->
+  <div id="docModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="docModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div id="docModalTitle" style="font-family:var(--font-display);font-size:15.5px;font-weight:600;">Aperçu sécurisé filigrané</div>
+          <div id="docModalSub" style="font-size:12px;color:var(--text-secondary);"></div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="closeDocModal()">Fermer</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="pill pill-verified">ClamAV · Sain</span>
+            <span class="pill pill-neutral">SSE-AES-256</span>
+          </div>
+          <span class="pill pill-warning mono" id="presignedTimer">URL présignée · 05:00</span>
+        </div>
+
+        <div class="doc-canvas">
+          <div class="doc-watermark-layer" id="watermarkLayer"></div>
+          <div class="doc-content">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;">
+              <div>
+                <div style="font-size:11px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;">République de Côte d'Ivoire · Pièce justificative</div>
+                <div id="docPreviewHeading" style="font-family:var(--font-display);font-size:17px;font-weight:700;margin-top:4px;"></div>
+              </div>
+              <span class="mono" style="font-size:11px;color:var(--text-secondary);" id="docPreviewRef"></span>
+            </div>
+            <div class="doc-line" style="width:88%;"></div>
+            <div class="doc-line" style="width:74%;"></div>
+            <div class="doc-line" style="width:92%;"></div>
+            <div class="doc-line" style="width:62%;margin-bottom:18px;"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:14px;border-top:1px solid var(--border-default);font-size:12px;">
+              <div>
+                <div style="color:var(--text-secondary);">Déposant</div>
+                <strong id="docPreviewOwner"></strong>
+              </div>
+              <div>
+                <div style="color:var(--text-secondary);">Empreinte SHA-256</div>
+                <div class="mono" id="docPreviewHash" style="font-size:11px;color:var(--text-primary);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span style="font-size:11.5px;color:var(--text-secondary);">Consultation tracée dans <span class="mono">document_access_audit</span></span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-danger-ghost" onclick="decideCurrentDoc('complement')">Demander complément</button>
+          <button class="btn btn-primary" onclick="decideCurrentDoc('approved')">Approuver le dossier</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const kycDocs = [
+      {
+        id: 'KYC-2026-014',
+        owner: 'Amadou Koné',
+        role: 'Propriétaire Diaspora',
+        project: 'Villa Cocody Riviera 4',
+        docType: 'ACD · Arrêté de Concession Définitive',
+        hash: 'e3b0c44298fc1c14...8a92',
+        status: 'pending'
+      },
+      {
+        id: 'KYC-2026-015',
+        owner: 'Entreprise Ivoire Bâtir SARL',
+        role: 'Prestataire BTP',
+        project: 'Résidence Bingerville Nord',
+        docType: 'CNI Gérant + RCCM Côte d\'Ivoire',
+        hash: '7f41b902a11c3d09...4f10',
+        status: 'pending'
+      },
+      {
+        id: 'KYC-2026-016',
+        owner: 'Fatou Diallo',
+        role: 'Propriétaire Diaspora',
+        project: 'Duplex Assinie Mafia',
+        docType: 'Titre Foncier + Extrait Topographique',
+        hash: '9c12ab77d408f12e...c031',
+        status: 'pending'
+      },
+      {
+        id: 'KYC-2026-017',
+        owner: 'Cabinet Kouamé Archi',
+        role: 'Architecte',
+        project: 'Immeuble R+3 Marcory Zone 4',
+        docType: 'Permis de Construire n°PC-2026-412',
+        hash: '4a90d81c55be002f...91aa',
+        status: 'pending'
+      }
+    ];
+
+    const infraCore = [
+      { name: 'Traefik v3', meta: 'Reverse Proxy · TLS Let\'s Encrypt', status: 'healthy', lat: '4 ms' },
+      { name: 'PostgreSQL 16', meta: '7 bases isolées · Backups quotidiens', status: 'healthy', lat: '9 ms' },
+      { name: 'RabbitMQ 3.13', meta: 'Outbox · DLQ = 0 message', status: 'healthy', lat: '6 ms' },
+      { name: 'Redis 7', meta: 'Sessions OTP · PubSub WS', status: 'healthy', lat: '2 ms' },
+      { name: 'MinIO S3', meta: 'Buckets privés · SSE-AES-256', status: 'healthy', lat: '14 ms' },
+      { name: 'Gotenberg + ClamAV', meta: 'Rapports PDF · Scan antivirus', status: 'healthy', lat: '42 ms' }
+    ];
+
+    const microservices = [
+      { name: 'identity-service', meta: 'Auth OTP · JWT RS256 · CGU', p95: 28 },
+      { name: 'projects-service', meta: 'Projets · Jalons · Budget FCFA', p95: 34 },
+      { name: 'journal-service', meta: 'Sync terrain hors connexion', p95: 41 },
+      { name: 'media-service', meta: 'Preuves GPS · Haversine · SHA-256', p95: 49 },
+      { name: 'chat-service', meta: 'WebSockets · Fils contextuels', p95: 22 },
+      { name: 'documents-service', meta: 'Coffre foncier · Filigrane · PDF', p95: 45 },
+      { name: 'notifications-service', meta: 'WhatsApp · SMS · Push PWA', p95: 37 }
+    ];
+
+    const globalUsers = [
+      { name: 'Amadou Koné', role: 'Propriétaire', city: 'Paris / Abidjan', project: 'Villa Cocody Riviera 4', progress: 68 },
+      { name: 'Sékou Traoré', role: 'Prestataire', city: 'Abidjan', project: 'Villa Cocody Riviera 4', progress: 68 },
+      { name: 'Fatou Diallo', role: 'Propriétaire', city: 'Lyon / Assinie', project: 'Duplex Assinie Mafia', progress: 42 },
+      { name: 'Ivoire Bâtir SARL', role: 'Prestataire', city: 'Bingerville', project: 'Résidence Bingerville Nord', progress: 55 },
+      { name: 'Cabinet Kouamé Archi', role: 'Architecte', city: 'Abidjan', project: 'Immeuble R+3 Marcory', progress: 81 },
+      { name: 'Yao N\'Guessan', role: 'Propriétaire', city: 'Montréal / Bassam', project: 'Villa Grand-Bassam', progress: 24 }
+    ];
+
+    const auditLogs = [
+      { time: '15:18 UTC', event: 'legal_consents', detail: 'Acceptation CGU intermédiaire v1.1 par Fatou Diallo' },
+      { time: '15:04 UTC', event: 'clamav_scan', detail: 'KYC-2026-017 (Permis de Construire) scanné · Sain (0 menace)' },
+      { time: '14:49 UTC', event: 'ws_revocation', detail: 'Révocation WS < 2s suite au retrait d\'un sous-traitant (Marcory)' },
+      { time: '14:22 UTC', event: 'document_access_audit', detail: 'URL présignée 5 min expirée automatiquement (KYC-2026-011)' },
+      { time: '13:55 UTC', event: 'infra_health', detail: 'Vérification 7/7 microservices healthy · RabbitMQ DLQ = 0' }
+    ];
+
+    let activeRoleFilter = 'all';
+    let activeDocId = null;
+    let timerInterval = null;
+
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('btnThemeNormal').classList.toggle('active', theme === 'normal');
+      document.getElementById('btnThemeSun').classList.toggle('active', theme === 'sunlight');
+    }
+
+    function switchSection(tab, btn) {
+      document.querySelectorAll('.sidebar .nav-item').forEach(el => el.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const map = { kyc: 'sec-kyc', infra: 'sec-infra', audit: 'sec-audit', users: 'sec-users', projects: 'sec-users', billing: 'sec-billing' };
+      if (tab === 'overview') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (map[tab]) {
+        document.getElementById(map[tab]).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function renderKycTable() {
+      const tbody = document.getElementById('kycTableBody');
+      tbody.innerHTML = kycDocs.map(doc => {
+        const statusPill = doc.status === 'approved'
+          ? '<span class="pill pill-verified">Approuvé</span>'
+          : doc.status === 'complement'
+            ? '<span class="pill pill-danger">Complément demandé</span>'
+            : '<span class="pill pill-warning">En attente</span>';
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:600;">${doc.owner}</div>
+              <div style="font-size:12px;color:var(--text-secondary);">${doc.role} · ${doc.project}</div>
+            </td>
+            <td>
+              <div style="font-weight:500;">${doc.docType}</div>
+              <div class="mono" style="font-size:11px;color:var(--text-tertiary);">${doc.id}</div>
+            </td>
+            <td>
+              <span class="pill pill-verified" style="margin-right:4px;">ClamAV · Sain</span>
+              <span class="pill pill-neutral">AES-256</span>
+            </td>
+            <td>${statusPill}</td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button class="btn btn-secondary btn-sm" onclick="openDocModal('${doc.id}')">Aperçu filigrané</button>
+              <button class="btn btn-primary btn-sm" onclick="quickDecide('${doc.id}','approved')">Approuver</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const pending = kycDocs.filter(d => d.status === 'pending').length;
+      document.getElementById('kpiPendingCount').textContent = pending;
+      document.getElementById('sidebarPendingBadge').textContent = pending;
+      const pill = document.getElementById('kpiPendingPill');
+      if (pending === 0) {
+        pill.className = 'pill pill-verified';
+        pill.textContent = 'Tous les dossiers traités';
+      } else {
+        pill.className = 'pill pill-warning';
+        pill.textContent = 'Vérification KYC requise';
+      }
+    }
+
+    function openDocModal(id) {
+      const doc = kycDocs.find(d => d.id === id);
+      if (!doc) return;
+      activeDocId = id;
+      const nowUtc = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+      document.getElementById('docModalSub').textContent = `${doc.id} · ${doc.project}`;
+      document.getElementById('docPreviewHeading').textContent = doc.docType;
+      document.getElementById('docPreviewRef').textContent = doc.id;
+      document.getElementById('docPreviewOwner').textContent = `${doc.owner} (${doc.role})`;
+      document.getElementById('docPreviewHash').textContent = doc.hash;
+
+      const wmText = `CONFIDENTIEL NERIA · Fondateur · ${nowUtc}`;
+      document.getElementById('watermarkLayer').innerHTML = Array(6).fill(`<span>${wmText}</span>`).join('');
+
+      document.getElementById('docModal').classList.remove('hidden');
+      addAuditLog('document_access_audit', `Aperçu filigrané ouvert pour ${doc.id} (${doc.docType})`);
+
+      clearInterval(timerInterval);
+      let secs = 300;
+      const timerEl = document.getElementById('presignedTimer');
+      timerEl.textContent = 'URL présignée · 05:00';
+      timerInterval = setInterval(() => {
+        secs = Math.max(0, secs - 1);
+        const m = String(Math.floor(secs / 60)).padStart(2, '0');
+        const s = String(secs % 60).padStart(2, '0');
+        timerEl.textContent = `URL présignée · ${m}:${s}`;
+      }, 1000);
+    }
+
+    function closeDocModal() {
+      clearInterval(timerInterval);
+      document.getElementById('docModal').classList.add('hidden');
+      activeDocId = null;
+    }
+
+    function quickDecide(id, decision) {
+      const doc = kycDocs.find(d => d.id === id);
+      if (!doc) return;
+      doc.status = decision;
+      renderKycTable();
+      const label = decision === 'approved' ? 'Dossier approuvé' : 'Complément demandé';
+      addAuditLog('kyc_decision', `${label} pour ${doc.id} (${doc.owner})`);
+    }
+
+    function decideCurrentDoc(decision) {
+      if (!activeDocId) return;
+      quickDecide(activeDocId, decision);
+      closeDocModal();
+    }
+
+    function renderInfra() {
+      document.getElementById('infraCoreGrid').innerHTML = infraCore.map(c => `
+        <div class="svc-row">
+          <div>
+            <div class="svc-name">${c.name}</div>
+            <div class="svc-meta">${c.meta}</div>
+          </div>
+          <span class="pill pill-verified">${c.status} · ${c.lat}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('infraServicesGrid').innerHTML = microservices.map(s => `
+        <div class="svc-row">
+          <div>
+            <div class="svc-name mono" style="font-size:12.5px;">${s.name}</div>
+            <div class="svc-meta">${s.meta}</div>
+          </div>
+          <span class="pill pill-verified tabular">healthy · ${s.p95} ms</span>
+        </div>
+      `).join('');
+    }
+
+    function refreshTelemetry() {
+      let sum = 0;
+      microservices.forEach(s => {
+        s.p95 = Math.max(16, Math.min(62, s.p95 + Math.floor(Math.random() * 9 - 4)));
+        sum += s.p95;
+      });
+      document.getElementById('kpiLatency').textContent = Math.round(sum / microservices.length);
+      renderInfra();
+      addAuditLog('infra_health', 'Télémétrie rafraîchie · 7/7 microservices healthy · DLQ RabbitMQ = 0');
+    }
+
+    function setRoleFilter(role, btn) {
+      activeRoleFilter = role;
+      btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderUsers();
+    }
+
+    function renderUsers() {
+      const q = (document.getElementById('userSearch').value || '').toLowerCase();
+      const filtered = globalUsers.filter(u => {
+        const matchRole = activeRoleFilter === 'all' || u.role === activeRoleFilter;
+        const matchQ = !q || u.name.toLowerCase().includes(q) || u.project.toLowerCase().includes(q) || u.city.toLowerCase().includes(q);
+        return matchRole && matchQ;
+      });
+      document.getElementById('usersTableBody').innerHTML = filtered.map(u => `
+        <tr>
+          <td>
+            <div style="font-weight:600;">${u.name}</div>
+            <div style="font-size:12px;color:var(--text-secondary);">${u.city}</div>
+          </td>
+          <td><span class="pill pill-neutral">${u.role}</span></td>
+          <td>${u.project}</td>
+          <td class="tabular" style="font-weight:600;">${u.progress} %</td>
+        </tr>
+      `).join('');
+    }
+
+    function addAuditLog(event, detail) {
+      const now = new Date().toISOString().slice(11, 16) + ' UTC';
+      auditLogs.unshift({ time: now, event, detail });
+      renderAuditLogs();
+    }
+
+    function renderAuditLogs() {
+      document.getElementById('auditCountBadge').textContent = `${auditLogs.length} événements`;
+      document.getElementById('auditList').innerHTML = auditLogs.map(log => `
+        <div class="audit-row">
+          <div>
+            <div class="mono" style="font-size:11.5px;font-weight:600;color:var(--text-primary);">${log.event}</div>
+            <div style="color:var(--text-secondary);margin-top:2px;">${log.detail}</div>
+          </div>
+          <span class="mono" style="font-size:11px;color:var(--text-tertiary);white-space:nowrap;">${log.time}</span>
+        </div>
+      `).join('');
+    }
+
+    renderKycTable();
+    renderInfra();
+    renderUsers();
+    renderAuditLogs();
+  </script>
+</body>
+</html>

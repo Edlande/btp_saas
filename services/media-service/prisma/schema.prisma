@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MediaContextType {
+  journal
+  chat
+  document
+  expense
+}
+
+enum MediaType {
+  photo
+  video
+  file
+}
+
+enum CaptureSource {
+  camera_capture
+  gallery_import
+}
+
+enum MediaAssetStatus {
+  uploading
+  processing
+  processed
+  rejected
+}
+
+enum MediaVariantName {
+  thumb
+  medium
+  compressed
+}
+
+enum ProjectRole {
+  owner
+  contractor
+  architect
+  inspector
+}
+
+model MediaAsset {
+  id               String           @id @db.Uuid
+  organization_id  String           @db.Uuid
+  project_id       String           @db.Uuid
+  uploader_user_id String           @db.Uuid
+  context_type     MediaContextType
+  context_id       String           @db.Uuid
+  media_type       MediaType
+  source           CaptureSource
+  mime_type        String           @db.VarChar(120)
+  size_bytes       BigInt
+  duration_seconds Int?
+  sha256_hash      String           @db.VarChar(64)
+  original_s3_key  String           @db.VarChar(512)
+  captured_at      DateTime?        @db.Timestamptz(6)
+  latitude         Float?
+  longitude        Float?
+  gps_accuracy_m   Float?           @db.Real
+  status           MediaAssetStatus @default(uploading)
+  rejection_reason String?          @db.VarChar(120)
+  created_at       DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime         @updatedAt @db.Timestamptz(6)
+  deleted_at       DateTime?        @db.Timestamptz(6)
+
+  variants        MediaVariant[]
+  upload_sessions UploadSession[]
+
+  @@index([organization_id])
+  @@index([organization_id, project_id])
+  @@index([context_type, context_id])
+  @@map("media_assets")
+}
+
+model MediaVariant {
+  id             String           @id @db.Uuid
+  media_asset_id String           @db.Uuid
+  variant_name   MediaVariantName
+  s3_key         String           @db.VarChar(512)
+  width          Int?
+  height         Int?
+  size_bytes     BigInt
+  created_at     DateTime         @default(now()) @db.Timestamptz(6)
+
+  asset MediaAsset @relation(fields: [media_asset_id], references: [id], onDelete: Cascade)
+
+  @@unique([media_asset_id, variant_name])
+  @@index([media_asset_id])
+  @@map("media_variants")
+}
+
+model UploadSession {
+  id               String    @id @db.Uuid
+  organization_id  String    @db.Uuid
+  media_asset_id   String    @db.Uuid
+  s3_upload_id     String    @db.VarChar(256)
+  expected_sha256  String    @db.VarChar(64)
+  total_size_bytes BigInt
+  uploaded_bytes   BigInt    @default(0)
+  expires_at       DateTime  @db.Timestamptz(6)
+  completed_at     DateTime? @db.Timestamptz(6)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  asset MediaAsset @relation(fields: [media_asset_id], references: [id], onDelete: Cascade)
+
+  @@index([organization_id])
+  @@index([media_asset_id])
+  @@map("upload_sessions")
+}
+
+model LocalProjectMember {
+  project_id      String      @db.Uuid
+  user_id         String      @db.Uuid
+  organization_id String      @db.Uuid
+  project_role    ProjectRole
+  revoked_at      DateTime?   @db.Timestamptz(6)
+  synced_at       DateTime    @default(now()) @db.Timestamptz(6)
+
+  @@id([project_id, user_id])
+  @@index([organization_id])
+  @@index([user_id])
+  @@map("local_project_members")
+}
+
+model OutboxEvent {
+  id              String    @id @db.Uuid
+  event_type      String    @db.VarChar(120)
+  event_version   Int       @default(1)
+  routing_key     String    @db.VarChar(180)
+  project_id      String?   @db.Uuid
+  organization_id String    @db.Uuid
+  correlation_id  String    @db.Uuid
+  payload         Json
+  published_at    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([published_at])
+  @@index([organization_id])
+  @@map("outbox_events")
+}
+
+model ProcessedEvent {
+  event_id      String   @id @db.Uuid
+  consumer_name String   @db.VarChar(120)
+  processed_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("processed_events")
+}
+
+model IdempotencyKey {
+  key             String   @id @db.VarChar(128)
+  request_hash    String   @db.VarChar(64)
+  response_status Int
+  response_body   Json
+  expires_at      DateTime @db.Timestamptz(6)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([expires_at])
+  @@map("idempotency_keys")
+}

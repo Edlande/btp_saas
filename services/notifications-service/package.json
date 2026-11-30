@@ -1,0 +1,25 @@
+{
+  "name": "@neria/notifications-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Microservice Notifications BTP (Moteur RG-20 Digest 18h Abidjan, RG-21 Heures calmes 21h-7h sauf critique, RG-22 Fallback WhatsApp -> SMS -> Email, RG-23 Déduplication, Escalade Chat > 5 min)",
+  "type": "module",
+  "main": "./dist/server.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/server.js",
+    "test": "node --test dist/**/*.test.js"
+  },
+  "dependencies": {
+    "@neria/btp-shared": "0.1.0",
+    "fastify": "^5.3.0",
+    "jose": "^6.0.11",
+    "uuid": "^14.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.0"
+  }
+}

@@ -1,0 +1,9 @@
+**/node_modules
+.git
+.agents
+docs
+design
+marketing
+tests
+infra/.env
+*.log

@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neria — Suivez votre chantier en Côte d'Ivoire à distance, preuves GPS à l'appui</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       NERIA — PORTAIL GRAND PUBLIC (DESIGN SYSTEM V2 · ULTRA-ÉPURÉ BORDER-FIRST)
+       ========================================================================== */
+    :root {
+      --bg-canvas: #F7F8FA;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F9FAFB;
+      --bg-hover: #F3F4F6;
+
+      --border-default: #EAECF0;
+      --border-strong: #D1D5DB;
+      --border-width: 1px;
+
+      --ink-primary: #18181B;
+      --ink-primary-hover: #27272A;
+      --accent: #D97706;
+      --accent-hover: #B45309;
+      --accent-soft: rgba(217, 119, 6, 0.10);
+
+      --text-primary: #111827;
+      --text-secondary: #6B7280;
+      --text-tertiary: #9CA3AF;
+      --text-inverse: #FFFFFF;
+
+      --status-verified: #047857;
+      --status-verified-bg: #ECFDF5;
+      --status-verified-dot: #10B981;
+
+      --status-danger: #B91C1C;
+      --status-danger-bg: #FEF2F2;
+      --status-danger-dot: #EF4444;
+
+      --status-warning: #B45309;
+      --status-warning-bg: #FFFBEB;
+      --status-warning-dot: #D97706;
+
+      --status-neutral: #4B5563;
+      --status-neutral-bg: #F3F4F6;
+      --status-neutral-dot: #9CA3AF;
+
+      --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-elevated: 0 18px 40px -16px rgba(15, 23, 42, 0.08);
+
+      --radius-card: 14px;
+      --radius-control: 10px;
+      --radius-sm: 8px;
+      --radius-pill: 9999px;
+
+      --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    [data-theme="sunlight"] {
+      --bg-canvas: #FFFFFF;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F3F4F6;
+      --bg-hover: #E5E7EB;
+      --border-default: #18181B;
+      --border-strong: #000000;
+      --border-width: 1.5px;
+      --ink-primary: #000000;
+      --ink-primary-hover: #18181B;
+      --accent: #92400E;
+      --accent-hover: #78350F;
+      --accent-soft: #FEF3C7;
+      --text-primary: #000000;
+      --text-secondary: #1F2937;
+      --text-tertiary: #374151;
+      --shadow-subtle: none;
+      --shadow-elevated: none;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+
+    /* ==========================================================================
+       BARRE DE PRÉVISUALISATION DISCRÈTE (3 PORTAILS · 44px)
+       ========================================================================== */
+    .proto-bar {
+      position: sticky;
+      top: 0;
+      z-index: 70;
+      height: 44px;
+      background: var(--bg-card);
+      border-bottom: var(--border-width) solid var(--border-default);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .proto-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .proto-brand strong { color: var(--text-primary); font-weight: 600; }
+    .proto-portals, .seg {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .proto-portals a, .seg button {
+      text-decoration: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+    .proto-portals a:hover, .seg button:hover { color: var(--text-primary); }
+    .proto-portals a.active, .seg button.active {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    /* ==========================================================================
+       NAVIGATION PRINCIPALE ULTRA-ÉPURÉE
+       ========================================================================== */
+    .site-nav {
+      position: sticky;
+      top: 44px;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: var(--border-width) solid var(--border-default);
+    }
+    [data-theme="sunlight"] .site-nav { background: #FFFFFF; backdrop-filter: none; }
+    .nav-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .logo-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+    .logo-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--ink-primary);
+      color: var(--text-inverse);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .logo-text {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+    .nav-links a:hover { color: var(--text-primary); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       BOUTONS & BADGES PILULES (DESIGN SYSTEM V2)
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: var(--radius-control);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      border: var(--border-width) solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      white-space: nowrap;
+    }
+    .btn-lg { height: 46px; padding: 0 22px; font-size: 14px; font-weight: 600; }
+    .btn-primary {
+      background: var(--ink-primary);
+      color: var(--text-inverse);
+    }
+    .btn-primary:hover { background: var(--ink-primary-hover); }
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border-color: var(--border-default);
+    }
+    .btn-secondary:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .btn-accent {
+      background: var(--accent);
+      color: var(--text-inverse);
+    }
+    .btn-accent:hover { background: var(--accent-hover); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .pill-verified { background: var(--status-verified-bg); color: var(--status-verified); }
+    .pill-verified::before { background: var(--status-verified-dot); }
+    .pill-warning { background: var(--status-warning-bg); color: var(--status-warning); }
+    .pill-warning::before { background: var(--status-warning-dot); }
+    .pill-neutral { background: var(--status-neutral-bg); color: var(--status-neutral); }
+    .pill-neutral::before { background: var(--status-neutral-dot); }
+    .pill-accent { background: var(--accent-soft); color: var(--accent-hover); }
+    .pill-accent::before { background: var(--accent); }
+
+    /* ==========================================================================
+       CONTENEURS & SECTIONS (35–40% D'AIR VISUEL)
+       ========================================================================== */
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    section {
+      padding: 88px 0;
+    }
+    .section-border {
+      border-top: var(--border-width) solid var(--border-default);
+    }
+    .section-head {
+      max-width: 640px;
+      margin-bottom: 48px;
+    }
+    .section-kicker {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(26px, 3vw, 34px);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      margin: 0 0 12px;
+      color: var(--text-primary);
+    }
+    .section-lead {
+      font-size: 15.5px;
+      color: var(--text-secondary);
+      margin: 0;
+      line-height: 1.65;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-subtle);
+      padding: 24px;
+    }
+
+    /* ==========================================================================
+       HERO ÉDITORIAL + APERÇU PRODUIT
+       ========================================================================== */
+    .hero {
+      padding: 72px 0 88px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(34px, 4.2vw, 48px);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+      margin: 18px 0 18px;
+      color: var(--text-primary);
+    }
+    .hero-title span { color: var(--accent); }
+    .hero-sub {
+      font-size: 16px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin: 0 0 28px;
+      max-width: 520px;
+    }
+    .hero-ctas {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .hero-proof {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      padding-top: 20px;
+      border-top: var(--border-width) solid var(--border-default);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .hero-proof strong { color: var(--text-primary); font-weight: 600; }
+
+    /* Aperçu produit architectural */
+    .preview-shell {
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: 18px;
+      box-shadow: var(--shadow-elevated);
+      overflow: hidden;
+    }
+    .preview-topbar {
+      padding: 12px 18px;
+      border-bottom: var(--border-width) solid var(--border-default);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-subtle);
+    }
+    .preview-dots {
+      display: flex;
+      gap: 6px;
+    }
+    .preview-dots i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border-strong);
+      display: block;
+    }
+    .preview-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .preview-kpis {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .mini-kpi {
+      background: var(--bg-subtle);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .mini-kpi-label {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .mini-kpi-val {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .progress-track {
+      height: 5px;
+      border-radius: 9999px;
+      background: #E5E7EB;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: var(--accent);
+    }
+    .preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: var(--border-width) solid var(--border-default);
+      border-radius: 12px;
+      background: var(--bg-card);
+    }
+    .preview-row-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .preview-row-meta {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* ==========================================================================
+       GRILLE 3 PILIERS & ÉTAPES
+       ========================================================================== */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: var(--border-width) solid var(--border-default);
+      display: grid;
+      place-items: center;
+      color: var(--ink-primary);
+      margin-bottom: 18px;
+    }
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 8px;
+      letter-spacing: -0.015em;
+    }
+    .card-desc {
+      font-size: 13.8px;
+      color: var(--text-secondary);
+      margin: 0 0 16px;
+      line-height: 1.6;
+    }
+    .card-meta-bar {
+      padding-top: 14px;
+      border-top: var(--border-width) solid var(--border-default);
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* ==========================================================================
+       SÉCURITÉ & STATUT INTERMÉDIAIRE
+       ========================================================================== */
+    .security-layout {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .intermediary-card {
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-card);
+      padding: 28px;
+    }
+    .check-list {
+      list-style: none;
+      padding: 0;
+      margin: 20px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .check-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13.8px;
+      color: var(--text-secondary);
+    }
+    .check-list svg {
+      flex-shrink: 0;
+      margin-top: 3px;
+      color: var(--ink-primary);
+    }
+    .security-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .sec-item {
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-card);
+      padding: 20px;
+    }
+    .sec-item h3 {
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+    .sec-item p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    /* ==========================================================================
+       TARIFS PILOTE
+       ========================================================================== */
+    .pricing-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 24px;
+    }
+    .pricing-card.featured {
+      border-color: var(--ink-primary);
+      box-shadow: var(--shadow-elevated);
+    }
+    .price-amount {
+      font-family: var(--font-display);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 14px 0 4px;
+      color: var(--text-primary);
+    }
+    .price-period {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+    .price-features {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+    .price-features li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .price-features li::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--ink-primary);
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       FAQ ACCORDÉON
+       ========================================================================== */
+    .faq-list {
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .faq-item {
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+    .faq-q {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 18px 22px;
+      text-align: left;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      cursor: pointer;
+    }
+    .faq-q:hover { background: var(--bg-subtle); }
+    .faq-a {
+      display: none;
+      padding: 0 22px 18px;
+      font-size: 13.8px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+    .faq-item.open .faq-a { display: block; }
+    .faq-item.open .faq-chevron { transform: rotate(180deg); }
+    .faq-chevron { transition: transform 0.18s ease; color: var(--text-secondary); flex-shrink: 0; }
+
+    /* ==========================================================================
+       FORMULAIRE PRÉ-INSCRIPTION / CONTACT PILOTE
+       ========================================================================== */
+    .form-layout {
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 36px;
+      align-items: start;
+    }
+    .profile-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .profile-tab {
+      border: var(--border-width) solid var(--border-default);
+      background: var(--bg-subtle);
+      border-radius: var(--radius-control);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .profile-tab.active {
+      background: var(--bg-card);
+      border-color: var(--ink-primary);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .input, .textarea, .select {
+      width: 100%;
+      border: var(--border-width) solid var(--border-default);
+      background: var(--bg-card);
+      border-radius: var(--radius-control);
+      padding: 10px 12px;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--ink-primary);
+    }
+    .textarea { min-height: 92px; resize: vertical; }
+    .consent-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px;
+      background: var(--bg-subtle);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-control);
+      margin: 16px 0 20px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    .consent-box input { margin-top: 3px; accent-color: var(--ink-primary); width: 15px; height: 15px; flex-shrink: 0; }
+
+    /* ==========================================================================
+       FOOTER MINIMALISTE
+       ========================================================================== */
+    footer {
+      border-top: var(--border-width) solid var(--border-default);
+      background: var(--bg-card);
+      padding: 36px 0;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .footer-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+    .footer-links a:hover { color: var(--text-primary); }
+
+    @media (max-width: 960px) {
+      .hero-grid, .grid-3, .security-layout, .form-layout { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      section { padding: 64px 0; }
+    }
+    @media (max-width: 600px) {
+      .security-grid, .form-grid-2, .profile-tabs, .preview-kpis { grid-template-columns: 1fr; }
+      .proto-bar { padding: 0 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRE DE PRÉVISUALISATION DISCRÈTE (SWITCH 3 PORTAILS) -->
+  <div class="proto-bar">
+    <div class="proto-brand">
+      <strong>Neria</strong>
+      <span>·</span>
+      <nav class="proto-portals" aria-label="Navigation entre les 3 portails">
+        <a href="landing.html" class="active">Portail Public</a>
+        <a href="index.html">Espace Utilisateur</a>
+        <a href="admin.html">Super-Admin</a>
+      </nav>
+    </div>
+    <div class="seg" role="group" aria-label="Contraste">
+      <button id="btnThemeNormal" class="active" onclick="setTheme('normal')">Normal</button>
+      <button id="btnThemeSun" onclick="setTheme('sunlight')">Plein Soleil</button>
+    </div>
+  </div>
+
+  <!-- NAVIGATION PRINCIPALE -->
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a href="#" class="logo-lockup">
+        <div class="logo-mark">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+        </div>
+        <span class="logo-text">Neria</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navigation principale">
+        <a href="#fonctionnement">Fonctionnement</a>
+        <a href="#securite">Sécurité &amp; Documents</a>
+        <a href="#tarifs">Tarifs</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="index.html" class="btn btn-secondary">Se connecter</a>
+        <a href="#pilote" class="btn btn-primary">Rejoindre le pilote</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO ÉDITORIAL -->
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <span class="pill pill-accent">Programme Pilote · Côte d'Ivoire &amp; Diaspora</span>
+            <h1 class="hero-title">Suivez votre chantier à distance, <span>preuves GPS</span> à l'appui.</h1>
+            <p class="hero-sub">
+              Neria relie propriétaires de la diaspora, maîtres d'ouvrage locaux et professionnels du BTP dans un espace transparent : photos géolocalisées non falsifiables, validation de jalons, budget FCFA et échanges centralisés.
+            </p>
+            <div class="hero-ctas">
+              <a href="#pilote" class="btn btn-primary btn-lg">Rejoindre le pilote gratuit</a>
+              <a href="index.html" class="btn btn-secondary btn-lg">Explorer l'espace client</a>
+            </div>
+            <div class="hero-proof">
+              <span><strong>Hors connexion</strong> · Mode terrain 2 gestes</span>
+              <span><strong>AES-256</strong> · Coffre documents fonciers</span>
+              <span><strong>Intermédiaire neutre</strong> · Horodatage certifié</span>
+            </div>
+          </div>
+
+          <!-- APERÇU PRODUIT ÉLÉGANT -->
+          <div class="preview-shell" aria-label="Aperçu de l'interface Neria">
+            <div class="preview-topbar">
+              <div class="preview-dots"><i></i><i></i><i></i></div>
+              <span style="font-size:12px;color:var(--text-secondary);font-weight:500;">Villa Cocody Riviera 4 · Abidjan</span>
+              <span class="pill pill-verified" style="padding:2px 8px;font-size:11px;">Geofence 200 m</span>
+            </div>
+            <div class="preview-body">
+              <div class="preview-kpis">
+                <div class="mini-kpi">
+                  <div class="mini-kpi-label">Avancement pondéré</div>
+                  <div class="mini-kpi-val tabular">68 %</div>
+                  <div class="progress-track"><div class="progress-fill" style="width:68%;"></div></div>
+                </div>
+                <div class="mini-kpi">
+                  <div class="mini-kpi-label">Budget déclaré (FCFA)</div>
+                  <div class="mini-kpi-val tabular" style="font-size:19px;">41,4 M <span style="font-size:12px;color:var(--text-secondary);font-weight:500;">/ 45 M</span></div>
+                  <div style="margin-top:8px;"><span class="pill pill-warning" style="padding:2px 8px;font-size:11px;">Seuil 92 % atteint</span></div>
+                </div>
+              </div>
+
+              <div class="preview-row">
+                <div>
+                  <div class="preview-row-title">Coulage dalle R+1 — Photo #14</div>
+                  <div class="preview-row-meta mono">5.359952, -4.008256 · SHA-256 vérifié</div>
+                </div>
+                <span class="pill pill-verified">Vérifiée · ±8 m</span>
+              </div>
+
+              <div class="preview-row">
+                <div>
+                  <div class="preview-row-title">Jalon #3 · Gros œuvre étage</div>
+                  <div class="preview-row-meta">Soumis par S. Traoré (Chef de chantier)</div>
+                </div>
+                <span class="pill pill-neutral">À valider</span>
+              </div>
+
+              <div class="preview-row" style="background:var(--bg-subtle);">
+                <div>
+                  <div class="preview-row-title">#general · Fil Jalon #3</div>
+                  <div class="preview-row-meta">« Rapport PDF mensuel prêt · 12 preuves GPS incluses »</div>
+                </div>
+                <a href="index.html" style="font-size:12px;font-weight:600;color:var(--ink-primary);text-decoration:none;">Ouvrir →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 PILIERS -->
+    <section id="fonctionnement" class="section-border">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">3 Piliers de Confiance</div>
+          <h2 class="section-title">Tout ce qu'il faut pour piloter un chantier sans zones d'ombre.</h2>
+          <p class="section-lead">Conçu pour la réalité du terrain en Côte d'Ivoire (réseau intermittent, soleil fort) et l'exigence de clarté des propriétaires à distance.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="icon-box">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+            <h3 class="card-title">Preuves GPS &amp; Geofencing</h3>
+            <p class="card-desc">Chaque photo ou vidéo prise sur le terrain verrouille automatiquement ses coordonnées WGS84, l'heure UTC et une empreinte SHA-256. Le périmètre du chantier (geofence) classe instantanément chaque preuve.</p>
+            <div class="card-meta-bar">
+              <span>Classification Haversine</span>
+              <span class="pill pill-verified" style="padding:2px 8px;font-size:11px;">Vérifiée sur site</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="icon-box">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <h3 class="card-title">Chat Temps Réel Contextuel</h3>
+            <p class="card-desc">Fini les messages perdus dans WhatsApp. Discutez dans un canal dédié au projet et ouvrez des fils ciblés sur un jalon contesté, un incident ou une photo précise, avec relais hors ligne.</p>
+            <div class="card-meta-bar">
+              <span>Fils par jalon &amp; incident</span>
+              <span class="pill pill-neutral" style="padding:2px 8px;font-size:11px;">Sync hors ligne</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="icon-box">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <h3 class="card-title">Rapports PDF &amp; Budget FCFA</h3>
+            <p class="card-desc">Suivez vos dépenses déclarées en FCFA avec alerte automatique dès 90 % du budget. Générez en 1 clic un rapport PDF mensuel propre regroupant l'avancement pondéré et les preuves terrain.</p>
+            <div class="card-meta-bar">
+              <span>Alertes seuil 90 %</span>
+              <span class="pill pill-warning" style="padding:2px 8px;font-size:11px;">Export PDF 1 clic</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SÉCURITÉ & STATUT D'INTERMÉDIAIRE -->
+    <section id="securite" class="section-border">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Cadre Juridique &amp; Coffre-Fort Documents</div>
+          <h2 class="section-title">Intermédiaire technologique neutre. Sécurité maximale sur vos pièces foncières.</h2>
+          <p class="section-lead">Votre ACD, titre foncier ou permis de construire sont des documents sensibles. Neria sépare strictement son rôle technique de la réalisation des travaux et protège chaque fichier dès son dépôt.</p>
+        </div>
+
+        <div class="security-layout">
+          <div class="intermediary-card">
+            <span class="pill pill-neutral" style="margin-bottom:14px;">Statut légal transparent</span>
+            <h3 class="card-title" style="font-size:18px;">Ce que Neria est — et n'est pas</h3>
+            <p class="card-desc" style="margin-bottom:0;">
+              Neria agit exclusivement comme <strong>intermédiaire technologique indépendant</strong> de suivi, d'horodatage et d'échange documentaire entre les acteurs d'un projet immobilier ou BTP.
+            </p>
+            <ul class="check-list">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Sans engagement sur les travaux</strong> : Neria ne réalise pas la construction, n'encaisse pas vos paiements travaux et n'assume aucune responsabilité contractuelle entre propriétaire et prestataire.</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Aucune certification foncière</strong> : les documents déposés (ACD, titre foncier, devis) restent sous la responsabilité déclarative de leur déposant.</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Consentement tracé</strong> : l'acceptation des CGU intermédiaire est enregistrée de manière immuable à l'inscription et à chaque création de chantier.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="security-grid">
+            <div class="sec-item">
+              <div class="icon-box" style="width:34px;height:34px;margin-bottom:12px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </div>
+              <h3>Chiffrement AES-256</h3>
+              <p>Stockage dans un coffre isolé privé (bucket S3/MinIO dédié) avec chiffrement serveur AES-256 et aucune URL publique permanente.</p>
+            </div>
+
+            <div class="sec-item">
+              <div class="icon-box" style="width:34px;height:34px;margin-bottom:12px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <h3>Filigrane dynamique</h3>
+              <p>Chaque aperçu d'ACD, titre foncier ou CNI appose un filigrane nominatif horodaté (<span class="mono" style="font-size:11px;">CONFIDENTIEL NERIA</span>) contre la réutilisation frauduleuse.</p>
+            </div>
+
+            <div class="sec-item">
+              <div class="icon-box" style="width:34px;height:34px;margin-bottom:12px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <h3>Accès temporaire 5 min</h3>
+              <p>Consultation par liens présignés à durée strictement limitée à 5 minutes, cloisonnée par organisation et journalisée dans un audit immuable.</p>
+            </div>
+
+            <div class="sec-item">
+              <div class="icon-box" style="width:34px;height:34px;margin-bottom:12px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <h3>Scan antivirus &amp; ARTCI</h3>
+              <p>Analyse antivirus automatique (ClamAV) avant mise à disposition, quarantaine des fichiers suspects et conformité loi ivoirienne n°2013-450.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TARIFS PILOTE -->
+    <section id="tarifs" class="section-border">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Tarifs Pilote Transparents</div>
+          <h2 class="section-title">Démarrez gratuitement sur votre premier projet.</h2>
+          <p class="section-lead">Des forfaits simples en FCFA, sans pourcentage caché sur vos travaux ni engagement de durée.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card pricing-card">
+            <div>
+              <span class="pill pill-neutral">Pilote Découverte</span>
+              <div class="price-amount tabular">0 FCFA</div>
+              <div class="price-period">1er projet offert pendant le pilote</div>
+              <ul class="price-features">
+                <li>1 chantier actif complet</li>
+                <li>Mode terrain hors connexion (2 gestes)</li>
+                <li>Preuves GPS &amp; geofencing 200 m</li>
+                <li>Chat projet &amp; 1er rapport PDF</li>
+              </ul>
+            </div>
+            <a href="#pilote" class="btn btn-secondary" style="width:100%;">Tester gratuitement</a>
+          </article>
+
+          <article class="card pricing-card featured">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="pill pill-accent">Particuliers &amp; Diaspora</span>
+                <span style="font-size:11.5px;font-weight:600;color:var(--text-secondary);">Recommandé</span>
+              </div>
+              <div class="price-amount tabular">15 000 FCFA</div>
+              <div class="price-period">par mois · par chantier actif</div>
+              <ul class="price-features">
+                <li>Membres illimités (chef, architecte, famille)</li>
+                <li>Coffre documents terrain chiffré AES-256</li>
+                <li>Validation / contestation de jalons</li>
+                <li>Alertes budget 90 % &amp; rapports PDF mensuels</li>
+              </ul>
+            </div>
+            <a href="#pilote" class="btn btn-primary" style="width:100%;">Réserver l'offre pilote</a>
+          </article>
+
+          <article class="card pricing-card">
+            <div>
+              <span class="pill pill-neutral">Professionnels &amp; Architectes</span>
+              <div class="price-amount tabular">40 000 FCFA</div>
+              <div class="price-period">par mois · jusqu'à 10 chantiers</div>
+              <ul class="price-features">
+                <li>Vue multi-chantiers &amp; carte globale</li>
+                <li>Espace client professionnel pour diaspora</li>
+                <li>Rapports PDF brandés cabinet / entreprise</li>
+                <li>Support prioritaire &amp; exports complets</li>
+              </ul>
+            </div>
+            <a href="#pilote" class="btn btn-secondary" style="width:100%;">Demander un accès Pro</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section-border">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Questions Fréquentes</div>
+          <h2 class="section-title">L'essentiel avant de démarrer.</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item open">
+            <button class="faq-q" onclick="toggleFaq(this)">
+              <span>Le chef de chantier a-t-il besoin d'une bonne connexion internet sur le terrain ?</span>
+              <svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-a">
+              Non. L'application PWA fonctionne totalement hors connexion : les photos, vidéos courtes et coordonnées GPS sont enregistrées localement dans le téléphone puis synchronisées automatiquement dès qu'une connexion 3G/4G ou Wi-Fi revient.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-q" onclick="toggleFaq(this)">
+              <span>Comment savoir si une photo a bien été prise sur mon terrain et pas ailleurs ?</span>
+              <svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-a">
+              Neria verrouille les coordonnées GPS du téléphone au moment de la capture et les compare automatiquement au périmètre (geofence) de votre terrain. Une photo prise hors zone ou importée depuis la galerie est immédiatement signalée par un badge distinct.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-q" onclick="toggleFaq(this)">
+              <span>Neria garantit-elle la qualité des travaux ou la fiabilité d'un entrepreneur ?</span>
+              <svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-a">
+              Non. Neria est exclusivement un outil technologique d'intermédiation et de traçabilité. Vous choisissez librement vos prestataires ; la plateforme vous donne les preuves horodatées et géolocalisées pour suivre l'avancement objectivement.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-q" onclick="toggleFaq(this)">
+              <span>Mes documents fonciers (ACD, Titre foncier) peuvent-ils être téléchargés par des tiers ?</span>
+              <svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-a">
+              Jamais publiquement. Les documents sensibles sont chiffrés (AES-256), scannés par antivirus, accessibles uniquement via des liens temporaires de 5 minutes avec filigrane nominatif, et chaque consultation est tracée dans un journal d'audit.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FORMULAIRE INTERACTIF DE PRÉ-INSCRIPTION / CONTACT -->
+    <section id="pilote" class="section-border">
+      <div class="container">
+        <div class="form-layout">
+          <div>
+            <div class="section-kicker">Accès Pilote &amp; Contact</div>
+            <h2 class="section-title">Démarrez votre 1er chantier suivi sur Neria.</h2>
+            <p class="section-lead" style="margin-bottom:24px;">
+              Laissez-nous les grandes lignes de votre projet ou de votre activité BTP. Nous vous ouvrons un espace pilote sous 24 h avec accompagnement à la prise en main.
+            </p>
+            <div class="card" style="padding:20px;">
+              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;">BESOIN D'UNE DÉMO IMMÉDIATE ?</div>
+              <p style="font-size:13.5px;color:var(--text-secondary);margin:0 0 14px;">Testez dès maintenant l'espace propriétaire &amp; mode terrain interactif sans créer de compte.</p>
+              <a href="index.html" class="btn btn-secondary" style="width:100%;">Ouvrir la démo Espace Utilisateur →</a>
+            </div>
+          </div>
+
+          <div class="card" style="padding:28px;">
+            <form id="pilotForm" onsubmit="submitPilotForm(event)">
+              <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;">VOTRE PROFIL</div>
+              <div class="profile-tabs" role="radiogroup" aria-label="Choix du profil">
+                <button type="button" class="profile-tab active" data-profile="Propriétaire / Diaspora" onclick="selectProfile(this)">Propriétaire / Diaspora</button>
+                <button type="button" class="profile-tab" data-profile="Prestataire BTP" onclick="selectProfile(this)">Prestataire BTP</button>
+                <button type="button" class="profile-tab" data-profile="Architecte / Maître d'œuvre" onclick="selectProfile(this)">Architecte</button>
+              </div>
+              <input type="hidden" id="selectedProfile" value="Propriétaire / Diaspora" />
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="fullName">Nom complet *</label>
+                  <input id="fullName" class="input" type="text" placeholder="Ex. Kouassi Jean-Marc" required />
+                </div>
+                <div class="field">
+                  <label for="phone">Numéro WhatsApp *</label>
+                  <input id="phone" class="input mono" type="tel" placeholder="+225 07 00 00 00 00" required />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="email">Adresse email *</label>
+                  <input id="email" class="input" type="email" placeholder="vous@exemple.com" required />
+                </div>
+                <div class="field">
+                  <label for="location">Localisation du terrain / chantier</label>
+                  <input id="location" class="input" type="text" placeholder="Ex. Cocody, Bingerville, Assinie..." />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="need">Décrivez brièvement votre besoin</label>
+                <textarea id="need" class="textarea" placeholder="Ex. Construction villa R+1, suivi à distance depuis Paris, besoin de suivi hebdomadaire avec preuves GPS et budget FCFA..."></textarea>
+              </div>
+
+              <label class="consent-box">
+                <input id="consentCheck" type="checkbox" required />
+                <span>
+                  J'accepte les <strong>CGU Neria</strong> et reconnais que Neria agit exclusivement comme <strong>intermédiaire technologique de suivi</strong> (sans engagement sur l'exécution des travaux ni la propriété foncière).
+                </span>
+              </label>
+
+              <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">Envoyer ma demande d'accès pilote</button>
+            </form>
+
+            <!-- CONFIRMATION INTERACTIVE -->
+            <div id="pilotSuccess" class="hidden" style="text-align:center;padding:24px 8px;">
+              <span class="pill pill-verified" style="margin-bottom:14px;">Demande enregistrée</span>
+              <h3 class="card-title" style="font-size:20px;margin-bottom:8px;">Bienvenue dans le programme pilote Neria</h3>
+              <p class="card-desc" id="pilotSuccessMsg" style="max-width:420px;margin:0 auto 20px;"></p>
+              <div style="display:inline-flex;align-items:center;gap:10px;padding:10px 16px;background:var(--bg-subtle);border:1px solid var(--border-default);border-radius:10px;margin-bottom:22px;">
+                <span style="font-size:12px;color:var(--text-secondary);">Référence dossier</span>
+                <strong id="pilotRef" class="mono" style="font-size:13px;"></strong>
+              </div>
+              <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+                <a href="index.html" class="btn btn-primary">Explorer l'espace utilisateur</a>
+                <button type="button" class="btn btn-secondary" onclick="resetPilotForm()">Nouvelle demande</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER MINIMALISTE -->
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="logo-mark" style="width:24px;height:24px;border-radius:6px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/></svg>
+          </div>
+          <span><strong>Neria</strong> · Intermédiaire technologique de suivi BTP (Côte d'Ivoire &amp; Diaspora)</span>
+        </div>
+        <div class="footer-links">
+          <a href="#securite">CGU &amp; Intermédiation</a>
+          <a href="index.html">Espace Utilisateur</a>
+          <a href="admin.html" title="Accès démonstration Fondateur">Cockpit Super-Admin</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('btnThemeNormal').classList.toggle('active', theme === 'normal');
+      document.getElementById('btnThemeSun').classList.toggle('active', theme === 'sunlight');
+    }
+
+    function toggleFaq(btn) {
+      const item = btn.closest('.faq-item');
+      item.classList.toggle('open');
+    }
+
+    function selectProfile(btn) {
+      document.querySelectorAll('.profile-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('selectedProfile').value = btn.dataset.profile;
+    }
+
+    function submitPilotForm(e) {
+      e.preventDefault();
+      const name = document.getElementById('fullName').value.trim();
+      const profile = document.getElementById('selectedProfile').value;
+      const ref = 'NER-2026-' + Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('pilotRef').textContent = ref;
+      document.getElementById('pilotSuccessMsg').textContent =
+        `Merci ${name}. Votre profil « ${profile} » et votre consentement CGU intermédiaire ont bien été enregistrés. Un accès pilote vous sera transmis sous 24 h.`;
+      document.getElementById('pilotForm').classList.add('hidden');
+      document.getElementById('pilotSuccess').classList.remove('hidden');
+    }
+
+    function resetPilotForm() {
+      document.getElementById('pilotForm').reset();
+      document.getElementById('pilotSuccess').classList.add('hidden');
+      document.getElementById('pilotForm').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>

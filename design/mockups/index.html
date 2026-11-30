@@ -1,0 +1,2537 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neria — Espace Utilisateur (Prototype V2 Minimaliste)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       NERIA — DESIGN SYSTEM V2 (ULTRA-ÉPURÉ · BORDER-FIRST · PINTEREST)
+       ========================================================================== */
+    :root {
+      --bg-canvas: #F7F8FA;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F9FAFB;
+      --bg-hover: #F3F4F6;
+      --bg-pill-active: #F3F4F6;
+
+      --border-default: #EAECF0;
+      --border-strong: #D1D5DB;
+      --border-width: 1px;
+
+      --ink-primary: #18181B;
+      --ink-primary-hover: #27272A;
+      --accent: #D97706;
+      --accent-hover: #B45309;
+      --accent-soft: rgba(217, 119, 6, 0.10);
+
+      --text-primary: #111827;
+      --text-secondary: #6B7280;
+      --text-tertiary: #9CA3AF;
+      --text-inverse: #FFFFFF;
+
+      --status-verified: #047857;
+      --status-verified-bg: #ECFDF5;
+      --status-verified-dot: #10B981;
+
+      --status-danger: #B91C1C;
+      --status-danger-bg: #FEF2F2;
+      --status-danger-dot: #EF4444;
+
+      --status-warning: #B45309;
+      --status-warning-bg: #FFFBEB;
+      --status-warning-dot: #D97706;
+
+      --status-neutral: #4B5563;
+      --status-neutral-bg: #F3F4F6;
+      --status-neutral-dot: #9CA3AF;
+
+      --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-modal: 0 20px 44px -12px rgba(15, 23, 42, 0.14);
+
+      --radius-card: 14px;
+      --radius-control: 10px;
+      --radius-sm: 8px;
+      --radius-pill: 9999px;
+
+      --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    /* Mode Plein Soleil — WCAG 2.2 AAA, sobre et architectural */
+    [data-theme="sunlight"] {
+      --bg-canvas: #FFFFFF;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F3F4F6;
+      --bg-hover: #E5E7EB;
+      --bg-pill-active: #E5E7EB;
+
+      --border-default: #18181B;
+      --border-strong: #000000;
+      --border-width: 1.5px;
+
+      --ink-primary: #000000;
+      --ink-primary-hover: #18181B;
+      --accent: #92400E;
+      --accent-hover: #78350F;
+      --accent-soft: #FEF3C7;
+
+      --text-primary: #000000;
+      --text-secondary: #1F2937;
+      --text-tertiary: #374151;
+
+      --shadow-subtle: none;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    /* ==========================================================================
+       BARRE DE CONTRÔLE MAQUETTE (ULTRA-DISCRÈTE · 44px)
+       ========================================================================== */
+    .proto-bar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      height: 44px;
+      background: var(--bg-card);
+      border-bottom: var(--border-width) solid var(--border-default);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .proto-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .proto-brand strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    .proto-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+    .seg {
+      display: inline-flex;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+    .seg button:hover { color: var(--text-primary); }
+    .seg button.active {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .proto-portals {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .proto-portals a {
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+    .proto-portals a:hover { color: var(--text-primary); }
+    .proto-portals a.active {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    /* ==========================================================================
+       SHELL APPLICATION — DESKTOP & MOBILE FRAME
+       ========================================================================== */
+    .viewport-stage {
+      min-height: calc(100vh - 44px);
+      display: flex;
+      justify-content: center;
+      transition: padding 0.2s ease;
+    }
+    .viewport-stage.is-mobile {
+      padding: 28px 16px 40px;
+      background: var(--bg-canvas);
+    }
+
+    .app-shell {
+      width: 100%;
+      min-height: calc(100vh - 44px);
+      display: flex;
+      background: var(--bg-canvas);
+    }
+    .viewport-stage.is-mobile .app-shell {
+      width: 392px;
+      max-width: 100%;
+      height: 812px;
+      min-height: 812px;
+      border-radius: 36px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* SIDEBAR CLAIRE (220px · PURE WHITE · BORDER-FIRST) */
+    .sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border-right: var(--border-width) solid var(--border-default);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .viewport-stage.is-mobile .sidebar { display: none; }
+
+    .logo-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px 14px;
+    }
+    .logo-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--ink-primary);
+      color: var(--text-inverse);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .logo-text {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .logo-sub {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      display: block;
+      margin-top: -2px;
+      font-weight: 500;
+    }
+
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      padding: 0 10px;
+      margin: 8px 0 6px;
+      letter-spacing: 0.02em;
+    }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .nav-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 9px 10px;
+      border-radius: var(--radius-control);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .nav-item:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+    .nav-item.active {
+      background: var(--bg-pill-active);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    .nav-item svg {
+      width: 17px;
+      height: 17px;
+      stroke-width: 1.5;
+      flex-shrink: 0;
+    }
+    .nav-badge {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-canvas);
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+    }
+
+    .sidebar-footer {
+      border-top: var(--border-width) solid var(--border-default);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .project-pill {
+      padding: 9px 10px;
+      border-radius: var(--radius-control);
+      border: var(--border-width) solid var(--border-default);
+      background: var(--bg-subtle);
+    }
+    .project-pill-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .project-pill-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .user-mini {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 4px 6px;
+    }
+    .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-pill-active);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .user-mini-name { font-size: 12.5px; font-weight: 600; color: var(--text-primary); line-height: 1.2; }
+    .user-mini-role { font-size: 11px; color: var(--text-secondary); }
+
+    /* MAIN WORKSPACE */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .viewport-stage.is-mobile .main-area {
+      overflow-y: auto;
+      padding-bottom: 72px;
+    }
+
+    /* BANDEAU HORS CONNEXION (DISCRET ET CLAIR) */
+    .offline-banner {
+      background: var(--status-warning-bg);
+      border-bottom: var(--border-width) solid var(--border-default);
+      padding: 8px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--status-warning);
+    }
+    .viewport-stage.is-mobile .offline-banner { padding: 8px 16px; }
+    .offline-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+    }
+
+    /* MOBILE TOP BAR & BOTTOM NAV */
+    .mobile-header {
+      display: none;
+      background: var(--bg-card);
+      border-bottom: var(--border-width) solid var(--border-default);
+      padding: 14px 16px 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .viewport-stage.is-mobile .mobile-header { display: flex; }
+
+    .bottom-nav {
+      display: none;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background: var(--bg-card);
+      border-top: var(--border-width) solid var(--border-default);
+      padding: 6px 8px;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 30;
+    }
+    .viewport-stage.is-mobile .bottom-nav { display: grid; }
+    .bottom-nav button {
+      border: none;
+      background: transparent;
+      color: var(--text-tertiary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10.5px;
+      font-weight: 500;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .bottom-nav button.active {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    .bottom-nav button svg { width: 19px; height: 19px; stroke-width: 1.6; }
+
+    /* ==========================================================================
+       CONTENEUR D'ÉCRAN & COMPOSANTS ÉPURÉS
+       ========================================================================== */
+    .screen {
+      display: none;
+      padding: 28px 32px 40px;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .screen.active { display: block; }
+    .viewport-stage.is-mobile .screen { padding: 18px 16px 28px; }
+
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .page-title {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--text-primary);
+    }
+    .page-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 4px 0 0;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* CARTES BORDER-FIRST */
+    .card {
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-card);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-subtle);
+    }
+    .viewport-stage.is-mobile .card { padding: 18px; }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      margin: 0;
+    }
+    .card-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* BOUTONS SOBRES */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 15px;
+      border-radius: var(--radius-control);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: var(--border-width) solid transparent;
+      transition: background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+      white-space: nowrap;
+    }
+    .btn svg { width: 15px; height: 15px; stroke-width: 1.7; }
+    .btn-primary {
+      background: var(--ink-primary);
+      color: var(--text-inverse);
+    }
+    .btn-primary:hover { background: var(--ink-primary-hover); }
+    .btn-accent {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--bg-card);
+      border-color: var(--border-default);
+      color: var(--text-primary);
+    }
+    .btn-secondary:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 0 10px;
+      height: 32px;
+      font-size: 12.5px;
+    }
+    .btn-ghost:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+    .btn-field-lg { height: 54px; font-size: 14.5px; font-weight: 600; width: 100%; border-radius: 12px; }
+    .btn-field-md { height: 48px; font-size: 14px; font-weight: 500; width: 100%; border-radius: 12px; }
+
+    /* BADGES PILULES DISCRETS (FOND 10% + MICRO-POINT 6px) */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .pill-verified { background: var(--status-verified-bg); color: var(--status-verified); }
+    .pill-verified::before { background: var(--status-verified-dot); }
+    .pill-danger { background: var(--status-danger-bg); color: var(--status-danger); }
+    .pill-danger::before { background: var(--status-danger-dot); }
+    .pill-warning { background: var(--status-warning-bg); color: var(--status-warning); }
+    .pill-warning::before { background: var(--status-warning-dot); }
+    .pill-neutral { background: var(--status-neutral-bg); color: var(--status-neutral); }
+    .pill-neutral::before { background: var(--status-neutral-dot); }
+
+    /* BARRES DE PROGRESSION FINES (5px) */
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background: #F3F4F6;
+      overflow: hidden;
+    }
+    [data-theme="sunlight"] .progress-track { background: #E5E7EB; }
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--ink-primary);
+      transition: width 0.35s ease;
+    }
+    .progress-fill.accent { background: var(--accent); }
+    .progress-fill.verified { background: var(--status-verified); }
+    .progress-fill.danger { background: var(--status-danger); }
+
+    /* ==========================================================================
+       ÉCRAN 1 — CONNEXION OTP MINIMALISTE
+       ========================================================================== */
+    .auth-wrap {
+      min-height: calc(100vh - 120px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 0;
+    }
+    .viewport-stage.is-mobile .auth-wrap { min-height: auto; padding: 8px 0; }
+    .auth-card {
+      width: 100%;
+      max-width: 404px;
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: var(--shadow-subtle);
+    }
+    .viewport-stage.is-mobile .auth-card { padding: 22px 18px; }
+    .field-group { margin-bottom: 16px; }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-control);
+      padding: 0 12px;
+      height: 42px;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .textarea { height: auto; padding: 10px 12px; resize: vertical; }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--ink-primary); }
+
+    .otp-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+    .otp-box {
+      height: 46px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 600;
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-control);
+      background: var(--bg-card);
+      outline: none;
+    }
+    .otp-box:focus { border-color: var(--ink-primary); }
+
+    /* ==========================================================================
+       ÉCRAN 2 — DASHBOARD PROPRIÉTAIRE / DIASPORA
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .viewport-stage.is-mobile .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-card);
+      padding: 20px;
+      box-shadow: var(--shadow-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .viewport-stage.is-mobile .kpi-card { padding: 15px; }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .kpi-value {
+      font-family: var(--font-display);
+      font-size: 27px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      color: var(--text-primary);
+    }
+    .viewport-stage.is-mobile .kpi-value { font-size: 21px; }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .dash-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .viewport-stage.is-mobile .dash-grid { grid-template-columns: 1fr; }
+    .stack-col { display: flex; flex-direction: column; gap: 20px; }
+
+    /* Graphique monochrome avec 1 barre d'accent */
+    .chart-bars {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 12px;
+      align-items: end;
+      height: 148px;
+      padding-top: 12px;
+    }
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .bar-val {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-weight: 500;
+    }
+    .bar-col.is-accent .bar-val { color: var(--accent); font-weight: 600; }
+    .bar-rect {
+      width: 100%;
+      max-width: 34px;
+      border-radius: 7px 7px 4px 4px;
+      background: #E5E7EB;
+      transition: height 0.3s ease, background 0.2s ease;
+    }
+    .bar-col.is-accent .bar-rect { background: var(--accent); }
+    .bar-lbl { font-size: 11.5px; color: var(--text-secondary); }
+
+    /* Liste des jalons */
+    .milestone-list { display: flex; flex-direction: column; }
+    .milestone-row {
+      padding: 15px 0;
+      border-bottom: 1px solid var(--border-default);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .milestone-row:first-child { padding-top: 2px; }
+    .milestone-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .milestone-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .milestone-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .milestone-name { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+    .milestone-weight { font-size: 12px; color: var(--text-tertiary); }
+    .milestone-actions { display: flex; align-items: center; gap: 6px; }
+    .milestone-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .milestone-pct {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      width: 36px;
+      text-align: right;
+    }
+
+    /* Photos récentes épurées */
+    .photo-stack { display: flex; flex-direction: column; gap: 12px; }
+    .photo-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border: var(--border-width) solid var(--border-default);
+      border-radius: 12px;
+      background: var(--bg-card);
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .photo-item:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
+    .photo-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: 9px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid var(--border-default);
+      background: #F3F4F6;
+    }
+    .photo-info { min-width: 0; flex: 1; }
+    .photo-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .photo-meta { font-size: 11.5px; color: var(--text-secondary); margin: 2px 0 6px; }
+
+    /* Budget postes */
+    .budget-row { margin-bottom: 14px; }
+    .budget-row:last-of-type { margin-bottom: 0; }
+    .budget-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+    .budget-name { color: var(--text-primary); font-weight: 500; }
+    .budget-amt { color: var(--text-secondary); }
+
+    /* ==========================================================================
+       ÉCRAN 3 — MODE TERRAIN (CHEF DE CHANTIER · UNE MAIN)
+       ========================================================================== */
+    .field-wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .gps-lock-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .gps-coords {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-top: 3px;
+    }
+    .capture-preview {
+      border: var(--border-width) dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 18px;
+      background: var(--bg-subtle);
+      margin-top: 14px;
+    }
+    .queue-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border-default);
+    }
+    .queue-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    /* ==========================================================================
+       ÉCRAN 4 — CARTE GÉOLOCALISATION & GEOFENCING (CARTO POSITRON)
+       ========================================================================== */
+    .geo-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    .viewport-stage.is-mobile .geo-grid { grid-template-columns: 1fr; }
+    .map-card {
+      padding: 0;
+      overflow: hidden;
+      position: relative;
+      min-height: 460px;
+      display: flex;
+      flex-direction: column;
+    }
+    .viewport-stage.is-mobile .map-card { min-height: 340px; }
+    .map-svg {
+      width: 100%;
+      height: 100%;
+      min-height: 460px;
+      display: block;
+      background: #F3F4F6;
+    }
+    .viewport-stage.is-mobile .map-svg { min-height: 340px; }
+    .map-legend {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      backdrop-filter: blur(6px);
+    }
+    .legend-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 5px;
+    }
+    .map-marker { cursor: pointer; transition: transform 0.15s ease; }
+    .map-marker:hover circle.ring { stroke-width: 2.5; }
+
+    /* ==========================================================================
+       ÉCRAN 5 — CHAT TEMPS RÉEL (STYLE LINEAR / SLACK ÉPURÉ)
+       ========================================================================== */
+    .chat-shell {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      min-height: 580px;
+      box-shadow: var(--shadow-subtle);
+    }
+    .viewport-stage.is-mobile .chat-shell {
+      grid-template-columns: 1fr;
+      min-height: 540px;
+    }
+    .chat-channels {
+      border-right: var(--border-width) solid var(--border-default);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--bg-card);
+    }
+    .viewport-stage.is-mobile .chat-channels {
+      border-right: none;
+      border-bottom: var(--border-width) solid var(--border-default);
+      flex-direction: row;
+      overflow-x: auto;
+      padding: 10px 12px;
+      gap: 6px;
+    }
+    .channel-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 9px 10px;
+      border-radius: 9px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .viewport-stage.is-mobile .channel-btn { width: auto; flex-shrink: 0; padding: 6px 11px; border: 1px solid var(--border-default); }
+    .channel-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+    .channel-btn.active { background: var(--bg-pill-active); color: var(--text-primary); font-weight: 600; }
+
+    .chat-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .chat-header {
+      padding: 15px 22px;
+      border-bottom: var(--border-width) solid var(--border-default);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .chat-messages {
+      flex: 1;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+      max-height: 420px;
+    }
+    .msg-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .msg-body { flex: 1; min-width: 0; }
+    .msg-head {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 3px;
+      flex-wrap: wrap;
+    }
+    .msg-author { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+    .msg-role { font-size: 11.5px; color: var(--text-tertiary); }
+    .msg-time { font-size: 11.5px; color: var(--text-tertiary); margin-left: auto; }
+    .msg-text { font-size: 13.5px; color: var(--text-primary); line-height: 1.55; }
+    .mention {
+      color: var(--ink-primary);
+      background: var(--bg-pill-active);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 500;
+      font-size: 12.5px;
+    }
+    .msg-system {
+      background: var(--bg-subtle);
+      border-left: 2px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .msg-system strong { color: var(--text-primary); font-weight: 600; }
+    .msg-gps-card {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border: var(--border-width) solid var(--border-default);
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      font-size: 12px;
+    }
+
+    .chat-composer {
+      border-top: var(--border-width) solid var(--border-default);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-card);
+    }
+    .composer-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mention-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .chip-btn {
+      border: 1px solid var(--border-default);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+    .chip-btn:hover { color: var(--text-primary); background: var(--bg-subtle); }
+    .composer-row { display: flex; gap: 8px; }
+
+    /* ==========================================================================
+       MODALES & TOASTS SOBRES
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.36);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      backdrop-filter: blur(2px);
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-card);
+      border: var(--border-width) solid var(--border-default);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: var(--shadow-modal);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .modal-title { font-size: 16px; font-weight: 600; margin: 0; }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .kv-list { display: flex; flex-direction: column; gap: 10px; }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--border-default);
+    }
+    .kv-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .kv-k { color: var(--text-secondary); }
+    .kv-v { color: var(--text-primary); font-weight: 500; text-align: right; word-break: break-all; }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: var(--ink-primary);
+      color: #FFFFFF;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-modal);
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .dash-grid, .geo-grid { grid-template-columns: 1fr; }
+      .chat-shell { grid-template-columns: 1fr; }
+      .chat-channels { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border-default); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       BARRE DE CONTRÔLE MAQUETTE (ULTRA-DISCRÈTE · 44px)
+       ======================================================================== -->
+  <header class="proto-bar">
+    <div class="proto-brand">
+      <strong>Neria</strong>
+      <span>·</span>
+      <nav class="proto-portals" aria-label="Navigation entre les 3 portails">
+        <a href="landing.html">Portail Public</a>
+        <a href="index.html" class="active">Espace Utilisateur</a>
+        <a href="admin.html">Super-Admin</a>
+      </nav>
+    </div>
+    <div class="proto-controls">
+      <div class="seg" role="group" aria-label="Format d'affichage">
+        <button id="btnViewDesktop" class="active" onclick="setViewport('desktop')">Desktop</button>
+        <button id="btnViewMobile" onclick="setViewport('mobile')">Mobile</button>
+      </div>
+      <div class="seg" role="group" aria-label="Contraste">
+        <button id="btnThemeNormal" class="active" onclick="setTheme('normal')">Normal</button>
+        <button id="btnThemeSun" onclick="setTheme('sunlight')">Plein Soleil</button>
+      </div>
+      <div class="seg" role="group" aria-label="Réseau">
+        <button id="btnNetOnline" class="active" onclick="setNetwork(true)">En ligne</button>
+        <button id="btnNetOffline" onclick="setNetwork(false)">Hors ligne</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       STAGE PRINCIPAL
+       ======================================================================== -->
+  <div id="viewportStage" class="viewport-stage">
+    <div class="app-shell">
+
+      <!-- SIDEBAR CLAIRE (220px · PURE WHITE) -->
+      <aside class="sidebar">
+        <div>
+          <div class="logo-lockup">
+            <div class="logo-mark">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+            </div>
+            <div>
+              <div class="logo-text">Neria</div>
+              <span class="logo-sub">Suivi de chantier</span>
+            </div>
+          </div>
+
+          <div class="nav-group-label">Espace</div>
+          <nav class="nav-list">
+            <button class="nav-item active" data-screen="dashboard" onclick="goScreen('dashboard')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              Aperçu
+            </button>
+            <button class="nav-item" data-screen="field" onclick="goScreen('field')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Mode Terrain
+              <span id="navQueueBadge" class="nav-badge hidden">0</span>
+            </button>
+            <button class="nav-item" data-screen="map" onclick="goScreen('map')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              Carte & GPS
+            </button>
+            <button class="nav-item" data-screen="chat" onclick="goScreen('chat')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              Échanges
+              <span class="nav-badge">3</span>
+            </button>
+            <button class="nav-item" data-screen="auth" onclick="goScreen('auth')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Connexion OTP
+            </button>
+          </nav>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="project-pill">
+            <div class="project-pill-name" id="sidebarProjectName">Villa Cocody Riviera 4</div>
+            <div class="project-pill-meta">Abidjan · Geofence 200 m</div>
+          </div>
+          <div class="user-mini">
+            <div class="avatar" id="sidebarAvatar">AK</div>
+            <div>
+              <div class="user-mini-name" id="sidebarUserName">Amadou Koné</div>
+              <div class="user-mini-role" id="sidebarUserRole">Propriétaire Diaspora</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ZONE PRINCIPALE -->
+      <main class="main-area">
+
+        <!-- MOBILE HEADER -->
+        <div class="mobile-header">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="logo-mark" style="width:24px;height:24px;border-radius:7px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/></svg>
+            </div>
+            <div>
+              <div style="font-size:13.5px;font-weight:600;line-height:1.1;" id="mobileProjectTitle">Villa Cocody Riviera 4</div>
+              <div style="font-size:11px;color:var(--text-secondary);" id="mobileRoleLabel">Propriétaire Diaspora</div>
+            </div>
+          </div>
+          <span id="mobileNetPill" class="pill pill-verified">En ligne</span>
+        </div>
+
+        <!-- BANDEAU HORS CONNEXION -->
+        <div id="offlineBanner" class="offline-banner hidden">
+          <div class="offline-banner-left">
+            <span class="pill pill-warning" style="padding:2px 8px;">Hors connexion</span>
+            <span id="offlineBannerText">Les captures sont enregistrées localement (IndexedDB).</span>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="syncQueue()">Synchroniser</button>
+        </div>
+
+        <!-- ==================================================================
+             ÉCRAN 1 — CONNEXION OTP (< 2 MIN)
+             ================================================================== -->
+        <section id="screen-auth" class="screen">
+          <div class="auth-wrap">
+            <div class="auth-card">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;">
+                <div class="logo-mark">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/></svg>
+                </div>
+                <span class="logo-text">Neria</span>
+              </div>
+
+              <h1 class="page-title" style="font-size:19px;">Connexion rapide</h1>
+              <p class="page-subtitle" style="margin-bottom:22px;">Accédez à votre chantier par code à usage unique, sans mot de passe.</p>
+
+              <div class="field-group">
+                <label class="field-label">Canal de réception</label>
+                <div class="seg" style="width:100%;display:grid;grid-template-columns:1fr 1fr;">
+                  <button id="otpWhatsApp" class="active" onclick="setOtpChannel('whatsapp')">WhatsApp</button>
+                  <button id="otpSms" onclick="setOtpChannel('sms')">SMS classique</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Numéro de téléphone</label>
+                <input class="input tabular" type="tel" value="+225 07 08 42 19 30" />
+              </div>
+
+              <div class="field-group">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <label class="field-label" style="margin:0;">Code OTP reçu (<span id="otpChannelLabel">WhatsApp</span>)</label>
+                  <button class="btn-ghost" style="height:auto;padding:0;font-size:11.5px;" onclick="showToast('Nouveau code OTP envoyé par ' + state.otpChannel)">Renvoyer</button>
+                </div>
+                <div class="otp-row">
+                  <input class="otp-box" maxlength="1" value="4" />
+                  <input class="otp-box" maxlength="1" value="8" />
+                  <input class="otp-box" maxlength="1" value="2" />
+                  <input class="otp-box" maxlength="1" value="9" />
+                  <input class="otp-box" maxlength="1" value="1" />
+                  <input class="otp-box" maxlength="1" value="5" />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Chantier & Rôle actif</label>
+                <select id="authRoleSelect" class="select">
+                  <option value="owner">Villa Cocody Riviera 4 — Propriétaire Diaspora</option>
+                  <option value="field">Villa Cocody Riviera 4 — Chef de chantier</option>
+                  <option value="architect">Villa Cocody Riviera 4 — Architecte DPLG</option>
+                </select>
+              </div>
+
+              <button class="btn btn-primary" style="width:100%;height:44px;margin-top:6px;" onclick="completeAuth()">
+                Accéder au chantier
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             ÉCRAN 2 — APERÇU PROPRIÉTAIRE / DIASPORA
+             ================================================================== -->
+        <section id="screen-dashboard" class="screen active">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Villa Cocody Riviera 4</h1>
+              <p class="page-subtitle">Abidjan, Côte d'Ivoire · Mis à jour aujourd'hui à 14:12 UTC</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-secondary" onclick="openPdfModal()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Rapport PDF
+              </button>
+              <button class="btn btn-primary" onclick="goScreen('field')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                Capture terrain
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 KPIs ÉPURÉS SUR 1 LIGNE -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">
+                <span>Avancement pondéré</span>
+                <span class="mono" style="font-size:11px;color:var(--text-tertiary);">RG-02</span>
+              </div>
+              <div class="kpi-value tabular" id="kpiProgressVal">64,5 %</div>
+              <div class="progress-track">
+                <div class="progress-fill accent" id="kpiProgressBar" style="width:64.5%;"></div>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">
+                <span>Budget consommé</span>
+                <span class="pill pill-warning">92 %</span>
+              </div>
+              <div class="kpi-value tabular" style="font-size:23px;">44 620 000 <span style="font-size:13px;font-weight:500;color:var(--text-secondary);">FCFA</span></div>
+              <div class="kpi-sub">
+                <span>Sur 48 500 000 FCFA</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">
+                <span>Preuves GPS certifiées</span>
+                <span class="pill pill-verified">92 %</span>
+              </div>
+              <div class="kpi-value tabular" id="kpiPhotosCount">24 <span style="font-size:16px;font-weight:500;color:var(--text-tertiary);">/ 26</span></div>
+              <div class="kpi-sub">
+                <span>1 hors périmètre · 1 galerie</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">
+                <span>Jalon prioritaire</span>
+                <span id="kpiMilestonePill" class="pill pill-danger">Contesté</span>
+              </div>
+              <div class="kpi-value" style="font-size:21px;padding-top:3px;">Dalle R+1</div>
+              <div class="kpi-sub">
+                <span>Poids 20 % · Échéance 18 déc.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- GRILLE ASYMÉTRIQUE 8 / 4 -->
+          <div class="dash-grid">
+            <div class="stack-col">
+
+              <!-- GRAPHIQUE MONOCHROME + 1 BARRE D'ACCENT -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Cadence d'avancement</h2>
+                    <div class="card-meta">Progression cumulée sur les 8 dernières semaines</div>
+                  </div>
+                  <span class="card-meta tabular">Semaine active : <strong>S8</strong></span>
+                </div>
+                <div class="chart-bars">
+                  <div class="bar-col"><span class="bar-val tabular">12%</span><div class="bar-rect" style="height:22%;"></div><span class="bar-lbl">S1</span></div>
+                  <div class="bar-col"><span class="bar-val tabular">20%</span><div class="bar-rect" style="height:32%;"></div><span class="bar-lbl">S2</span></div>
+                  <div class="bar-col"><span class="bar-val tabular">29%</span><div class="bar-rect" style="height:44%;"></div><span class="bar-lbl">S3</span></div>
+                  <div class="bar-col"><span class="bar-val tabular">38%</span><div class="bar-rect" style="height:56%;"></div><span class="bar-lbl">S4</span></div>
+                  <div class="bar-col"><span class="bar-val tabular">46%</span><div class="bar-rect" style="height:66%;"></div><span class="bar-lbl">S5</span></div>
+                  <div class="bar-col"><span class="bar-val tabular">54%</span><div class="bar-rect" style="height:76%;"></div><span class="bar-lbl">S6</span></div>
+                  <div class="bar-col"><span class="bar-val tabular">60%</span><div class="bar-rect" style="height:86%;"></div><span class="bar-lbl">S7</span></div>
+                  <div class="bar-col is-accent"><span class="bar-val tabular" id="chartActiveVal">64,5%</span><div class="bar-rect" style="height:94%;"></div><span class="bar-lbl" style="color:var(--text-primary);font-weight:600;">S8</span></div>
+                </div>
+              </div>
+
+              <!-- JALONS PONDÉRÉS + VALIDATION / CONTESTATION 1 CLIC -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Jalons du chantier</h2>
+                    <div class="card-meta">Validation propriétaire requise par étape (RG-06)</div>
+                  </div>
+                  <span class="card-meta tabular">Total poids : 100 %</span>
+                </div>
+                <div id="milestonesContainer" class="milestone-list"></div>
+              </div>
+
+            </div>
+
+            <div class="stack-col">
+
+              <!-- DERNIÈRES PHOTOS TERRAIN -->
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">Dernières preuves</h2>
+                  <button class="btn-ghost" onclick="goScreen('map')">Voir carte</button>
+                </div>
+                <div id="photosContainer" class="photo-stack"></div>
+              </div>
+
+              <!-- BUDGET FCFA PAR POSTE -->
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Budget par poste</h2>
+                    <div class="card-meta">Suivi déclaratif · RG-31</div>
+                  </div>
+                  <span class="pill pill-warning">Seuil 90 %</span>
+                </div>
+
+                <div class="budget-row">
+                  <div class="budget-top">
+                    <span class="budget-name">Gros œuvre & béton</span>
+                    <span class="budget-amt tabular">22 100 000 FCFA · <strong>92 %</strong></span>
+                  </div>
+                  <div class="progress-track"><div class="progress-fill accent" style="width:92%;"></div></div>
+                </div>
+
+                <div class="budget-row">
+                  <div class="budget-top">
+                    <span class="budget-name">Matériaux & ferraillage</span>
+                    <span class="budget-amt tabular">13 420 000 FCFA · 78 %</span>
+                  </div>
+                  <div class="progress-track"><div class="progress-fill" style="width:78%;"></div></div>
+                </div>
+
+                <div class="budget-row">
+                  <div class="budget-top">
+                    <span class="budget-name">Main-d'œuvre locale</span>
+                    <span class="budget-amt tabular">7 200 000 FCFA · 64 %</span>
+                  </div>
+                  <div class="progress-track"><div class="progress-fill" style="width:64%;"></div></div>
+                </div>
+
+                <div class="budget-row">
+                  <div class="budget-top">
+                    <span class="budget-name">Finitions & menuiserie</span>
+                    <span class="budget-amt tabular">1 900 000 FCFA · 18 %</span>
+                  </div>
+                  <div class="progress-track"><div class="progress-fill" style="width:18%;"></div></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             ÉCRAN 3 — MODE TERRAIN (CHEF DE CHANTIER · UNE MAIN)
+             ================================================================== -->
+        <section id="screen-field" class="screen">
+          <div class="field-wrap">
+            <div class="page-header" style="margin-bottom:4px;">
+              <div>
+                <h1 class="page-title">Mode Terrain</h1>
+                <p class="page-subtitle">Capture certifiée en 2 gestes · Utilisable d'une main</p>
+              </div>
+              <span class="pill pill-verified">Périmètre 200 m</span>
+            </div>
+
+            <!-- VERROU GPS DISCRET -->
+            <div class="card">
+              <div class="gps-lock-card">
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="pill pill-verified">GPS verrouillé sur site</span>
+                    <span style="font-size:12px;color:var(--text-tertiary);">Non modifiable</span>
+                  </div>
+                  <div class="gps-coords mono" id="gpsLockText">5.359952, -4.008256 · ±8 m</div>
+                  <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">À 42 m du centre · Cocody Riviera 4</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="refreshGps()">Actualiser</button>
+              </div>
+            </div>
+
+            <!-- ACTIONS 2 GESTES -->
+            <div class="card">
+              <div class="card-header" style="margin-bottom:14px;">
+                <div>
+                  <h2 class="card-title">Ajouter une preuve terrain</h2>
+                  <div class="card-meta">Horodatage UTC, WGS84 et empreinte SHA-256 scellés automatiquement</div>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <button class="btn btn-accent btn-field-lg" onclick="startCapture()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  Prendre une photo / vidéo
+                </button>
+                <button class="btn btn-secondary btn-field-md" onclick="openIncidentModal()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  Déclarer un incident grave
+                </button>
+              </div>
+
+              <!-- ÉTAPE 2 DE CAPTURE (AFFICHÉE AU CLIC) -->
+              <div id="captureStep2" class="capture-preview hidden">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                  <strong style="font-size:13.5px;">Preuve prête · Compression 1,1 Mo</strong>
+                  <span class="pill pill-verified">SHA-256 scellé</span>
+                </div>
+                <div class="mono" style="font-size:11.5px;color:var(--text-secondary);margin-bottom:12px;">
+                  GPS : 5.359952, -4.008256 (±8 m) · Hash : 9f4c...b81e
+                </div>
+                <div class="field-group" style="margin-bottom:10px;">
+                  <label class="field-label">Associer au jalon</label>
+                  <select id="captureMilestone" class="select">
+                    <option>Jalon #3 — Dalle R+1</option>
+                    <option>Jalon #2 — Élévation murs RDC</option>
+                    <option>Jalon #4 — Charpente & Toiture</option>
+                  </select>
+                </div>
+                <div class="field-group" style="margin-bottom:14px;">
+                  <input id="captureNote" class="input" placeholder="Note courte (ex. Reprise ferraillage angle nord)" />
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-primary" style="flex:1;height:44px;" onclick="submitCapture()">Enregistrer la preuve</button>
+                  <button class="btn btn-secondary" style="height:44px;" onclick="cancelCapture()">Annuler</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- FILE DE SYNCHRONISATION LOCALE (INDEXEDDB) -->
+            <div class="card">
+              <div class="card-header" style="margin-bottom:10px;">
+                <div>
+                  <h2 class="card-title">File locale hors connexion</h2>
+                  <div class="card-meta" id="queueSubtitle">IndexedDB · Aucun élément en attente</div>
+                </div>
+                <button id="btnSyncNow" class="btn btn-secondary btn-sm" onclick="syncQueue()">Synchroniser</button>
+              </div>
+              <div id="syncProgressWrap" class="hidden" style="margin-bottom:12px;">
+                <div class="progress-track"><div id="syncProgressBar" class="progress-fill accent" style="width:0%;"></div></div>
+              </div>
+              <div id="queueList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             ÉCRAN 4 — CARTE GÉOLOCALISATION & GEOFENCING (CARTO POSITRON)
+             ================================================================== -->
+        <section id="screen-map" class="screen">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Carte & Géorepérage</h1>
+              <p class="page-subtitle">Vérification Haversine · Périmètre autorisé de 200 m autour du chantier</p>
+            </div>
+            <div class="seg">
+              <button id="btnMapSingle" class="active" onclick="setMapMode('single')">Chantier actif</button>
+              <button id="btnMapMulti" onclick="setMapMode('multi')">Multi-chantiers (3)</button>
+            </div>
+          </div>
+
+          <div class="geo-grid">
+            <div class="card map-card">
+              <!-- CARTE MINIMALISTE STYLE CARTO POSITRON / MAPBOX LIGHT -->
+              <svg id="mapSvgSingle" class="map-svg" viewBox="0 0 760 480" xmlns="http://www.w3.org/2000/svg">
+                <!-- Fond terrestre ivoire/gris très doux -->
+                <rect width="760" height="480" fill="#F3F4F6"/>
+                <!-- Lagune Ébrié (bleu-gris pâle) -->
+                <path d="M 0 385 Q 190 360 360 395 T 760 365 L 760 480 L 0 480 Z" fill="#DFE9F2"/>
+                <!-- Espace vert discret -->
+                <path d="M 520 40 L 690 55 L 670 155 L 510 130 Z" fill="#EAF2EC"/>
+                <!-- Îlots urbains subtils -->
+                <rect x="48" y="42" width="130" height="82" rx="6" fill="#EAECEF"/>
+                <rect x="202" y="42" width="145" height="82" rx="6" fill="#EAECEF"/>
+                <rect x="370" y="42" width="120" height="82" rx="6" fill="#EAECEF"/>
+                <rect x="48" y="148" width="130" height="104" rx="6" fill="#EAECEF"/>
+                <rect x="202" y="148" width="145" height="104" rx="6" fill="#EAECEF"/>
+                <rect x="370" y="148" width="120" height="104" rx="6" fill="#EAECEF"/>
+                <rect x="515" y="175" width="175" height="90" rx="6" fill="#EAECEF"/>
+                <rect x="70" y="275" width="180" height="72" rx="6" fill="#EAECEF"/>
+                <rect x="280" y="275" width="210" height="72" rx="6" fill="#EAECEF"/>
+
+                <!-- Rues fines blanches & artères -->
+                <line x1="0" y1="136" x2="760" y2="136" stroke="#FFFFFF" stroke-width="6"/>
+                <line x1="0" y1="264" x2="760" y2="264" stroke="#FFFFFF" stroke-width="8"/>
+                <line x1="190" y1="0" x2="190" y2="380" stroke="#FFFFFF" stroke-width="6"/>
+                <line x1="358" y1="0" x2="358" y2="392" stroke="#FFFFFF" stroke-width="7"/>
+                <line x1="502" y1="0" x2="502" y2="380" stroke="#FFFFFF" stroke-width="5"/>
+                <path d="M 0 264 Q 360 260 760 235" fill="none" stroke="#E2E5EA" stroke-width="1.5"/>
+
+                <!-- Labels cartographiques discrets -->
+                <text x="58" y="254" font-family="Inter, sans-serif" font-size="10.5" fill="#9CA3AF" font-weight="500" letter-spacing="0.06em">BD FRANÇOIS MITTERRAND</text>
+                <text x="530" y="102" font-family="Inter, sans-serif" font-size="10" fill="#8EA396" font-weight="500">GOLF RIVIERA</text>
+                <text x="480" y="435" font-family="Inter, sans-serif" font-size="11" fill="#7D97B0" font-weight="500" letter-spacing="0.12em">LAGUNE ÉBRIÉ</text>
+                <text x="214" y="66" font-family="Inter, sans-serif" font-size="10.5" fill="#9CA3AF" font-weight="600">COCODY · RIVIERA 4</text>
+
+                <!-- Cercle Geofence 200 m -->
+                <circle cx="330" cy="204" r="96" fill="rgba(217, 119, 6, 0.05)" stroke="#D97706" stroke-width="1.3" stroke-dasharray="5 5"/>
+                <text x="330" y="99" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#B45309">Périmètre 200 m</text>
+
+                <!-- Centre Chantier -->
+                <g>
+                  <circle cx="330" cy="204" r="10" fill="#18181B"/>
+                  <circle cx="330" cy="204" r="3.5" fill="#FFFFFF"/>
+                </g>
+
+                <!-- Marqueur Photo #12 (Vérifiée) -->
+                <g class="map-marker" onclick="selectMapPhoto(0)">
+                  <circle class="ring" cx="306" cy="186" r="11" fill="#FFFFFF" stroke="#047857" stroke-width="1.6"/>
+                  <circle cx="306" cy="186" r="4.5" fill="#10B981"/>
+                </g>
+                <!-- Marqueur Photo #13 (Vérifiée) -->
+                <g class="map-marker" onclick="selectMapPhoto(1)">
+                  <circle class="ring" cx="364" cy="220" r="11" fill="#FFFFFF" stroke="#047857" stroke-width="1.6"/>
+                  <circle cx="364" cy="220" r="4.5" fill="#10B981"/>
+                </g>
+                <!-- Marqueur Photo #14 (Hors périmètre) -->
+                <g class="map-marker" onclick="selectMapPhoto(2)">
+                  <circle class="ring" cx="568" cy="212" r="11" fill="#FFFFFF" stroke="#B91C1C" stroke-width="1.6"/>
+                  <circle cx="568" cy="212" r="4.5" fill="#EF4444"/>
+                </g>
+              </svg>
+
+              <!-- VUE MULTI-CHANTIERS ABIDJAN -->
+              <svg id="mapSvgMulti" class="map-svg hidden" viewBox="0 0 760 480" xmlns="http://www.w3.org/2000/svg">
+                <rect width="760" height="480" fill="#F3F4F6"/>
+                <path d="M 0 320 Q 210 290 420 340 T 760 330 L 760 480 L 0 480 Z" fill="#DFE9F2"/>
+                <path d="M 0 210 Q 340 190 760 225" fill="none" stroke="#FFFFFF" stroke-width="7"/>
+                <path d="M 240 0 L 280 320" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+                <path d="M 520 0 L 500 340" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+
+                <text x="115" y="130" font-family="Inter, sans-serif" font-size="11" fill="#9CA3AF" font-weight="600">ABIDJAN · COCODY</text>
+                <text x="395" y="150" font-family="Inter, sans-serif" font-size="11" fill="#9CA3AF" font-weight="600">BINGERVILLE</text>
+                <text x="605" y="295" font-family="Inter, sans-serif" font-size="11" fill="#9CA3AF" font-weight="600">ASSINIE</text>
+
+                <!-- Chantier 1 -->
+                <g class="map-marker" onclick="selectMultiSite(0)">
+                  <circle cx="235" cy="185" r="24" fill="rgba(217, 119, 6, 0.08)" stroke="#D97706" stroke-width="1.2" stroke-dasharray="4 4"/>
+                  <circle cx="235" cy="185" r="9" fill="#18181B"/>
+                  <circle cx="235" cy="185" r="3" fill="#FFFFFF"/>
+                  <text x="235" y="226" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" fill="#111827" font-weight="600">Riviera 4 · 64,5%</text>
+                </g>
+                <!-- Chantier 2 -->
+                <g class="map-marker" onclick="selectMultiSite(1)">
+                  <circle cx="430" cy="195" r="18" fill="rgba(16, 185, 129, 0.09)" stroke="#047857" stroke-width="1.2"/>
+                  <circle cx="430" cy="195" r="8" fill="#047857"/>
+                  <text x="430" y="232" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" fill="#111827" font-weight="600">Bingerville · 81,0%</text>
+                </g>
+                <!-- Chantier 3 -->
+                <g class="map-marker" onclick="selectMultiSite(2)">
+                  <circle cx="625" cy="332" r="18" fill="rgba(17, 24, 39, 0.06)" stroke="#6B7280" stroke-width="1.2"/>
+                  <circle cx="625" cy="332" r="8" fill="#6B7280"/>
+                  <text x="625" y="368" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" fill="#111827" font-weight="600">Assinie · 34,0%</text>
+                </g>
+              </svg>
+
+              <div class="map-legend">
+                <span><span class="legend-dot" style="background:#10B981;"></span>Vérifiée</span>
+                <span><span class="legend-dot" style="background:#EF4444;"></span>Hors périmètre</span>
+                <span><span class="legend-dot" style="background:#18181B;"></span>Centre chantier</span>
+              </div>
+            </div>
+
+            <!-- PANNEAU DÉTAIL PHOTO / CHANTIER -->
+            <div class="card" id="mapDetailCard"></div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             ÉCRAN 5 — CHAT TEMPS RÉEL (STYLE LINEAR / SLACK ÉPURÉ)
+             ================================================================== -->
+        <section id="screen-chat" class="screen">
+          <div class="page-header" style="margin-bottom:18px;">
+            <div>
+              <h1 class="page-title">Échanges & Fils contextuels</h1>
+              <p class="page-subtitle">WebSocket chiffré · Traçabilité par jalon, incident et preuve photo</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="pill pill-verified">3 membres en ligne</span>
+              <span id="whatsappRelayPill" class="pill pill-neutral">Relais WhatsApp prêt</span>
+            </div>
+          </div>
+
+          <div class="chat-shell">
+            <!-- CANAUX -->
+            <div class="chat-channels" id="channelList"></div>
+
+            <!-- FLUX MESSAGES -->
+            <div class="chat-pane">
+              <div class="chat-header">
+                <div>
+                  <div style="font-size:14.5px;font-weight:600;" id="activeChannelTitle"># general</div>
+                  <div style="font-size:12px;color:var(--text-secondary);" id="activeChannelSub">Canal principal du chantier · Villa Cocody Riviera 4</div>
+                </div>
+                <span class="mono" style="font-size:11px;color:var(--text-tertiary);">JWT RS256 · WS actif</span>
+              </div>
+
+              <div class="chat-messages" id="chatMessages"></div>
+
+              <div class="chat-composer">
+                <div class="composer-tools">
+                  <div class="mention-bar">
+                    <button class="chip-btn" onclick="insertMention('@proprietaire ')">@proprietaire</button>
+                    <button class="chip-btn" onclick="insertMention('@architecte ')">@architecte</button>
+                    <button class="chip-btn" onclick="insertMention('@chef ')">@chef</button>
+                  </div>
+                  <button class="chip-btn" onclick="shareGpsInChat()">Partager position GPS</button>
+                </div>
+                <div class="composer-row">
+                  <input id="chatInput" class="input" placeholder="Écrire un message dans ce fil…" onkeydown="if(event.key==='Enter') sendMessage()" />
+                  <button class="btn btn-primary" onclick="sendMessage()">Envoyer</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- MOBILE BOTTOM NAV -->
+      <nav class="bottom-nav">
+        <button class="active" data-screen="dashboard" onclick="goScreen('dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Aperçu
+        </button>
+        <button data-screen="field" onclick="goScreen('field')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Terrain
+        </button>
+        <button data-screen="map" onclick="goScreen('map')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Carte
+        </button>
+        <button data-screen="chat" onclick="goScreen('chat')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Chat
+        </button>
+        <button data-screen="auth" onclick="goScreen('auth')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          OTP
+        </button>
+      </nav>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODALES (CONTESTATION RG-06, INSPECTEUR SHA-256, INCIDENT, RAPPORT PDF)
+       ======================================================================== -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal-card" id="modalContent"></div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    /* ========================================================================
+       ÉTAT DE LA MAQUETTE INTERACTIVE
+       ======================================================================== */
+    const state = {
+      screen: 'dashboard',
+      viewport: 'desktop',
+      theme: 'normal',
+      online: true,
+      otpChannel: 'WhatsApp',
+      mapMode: 'single',
+      selectedPhotoIdx: 0,
+      activeChannel: 'general',
+      milestones: [
+        { id: 1, name: 'Fondations & semelles', weight: 15, progress: 100, status: 'validated' },
+        { id: 2, name: 'Élévation murs RDC', weight: 25, progress: 100, status: 'validated' },
+        { id: 3, name: 'Dalle R+1 & ferraillage', weight: 20, progress: 85, status: 'contested', reason: 'Enrobage acier à vérifier angle nord' },
+        { id: 4, name: 'Charpente & toiture', weight: 15, progress: 50, status: 'in_progress' },
+        { id: 5, name: 'Second œuvre & réseaux', weight: 15, progress: 0, status: 'upcoming' },
+        { id: 6, name: 'Finitions & peinture', weight: 10, progress: 0, status: 'upcoming' }
+      ],
+      photos: [
+        {
+          id: 'Photo #12',
+          title: 'Coulage poutre centrale R+1',
+          date: 'Aujourd\'hui · 11:42 UTC',
+          geoStatus: 'verified_on_site',
+          badgeText: 'Vérifiée · ±8 m',
+          coords: '5.359952, -4.008256',
+          distance: '42 m du centre',
+          sha256: '8a4f2c91e7b0d41a93c5f8021b6e4d9a7c3f1082e4b9a6d1c8e2f5a7b3c9d014',
+          threadId: 'general',
+          svgType: 'slab'
+        },
+        {
+          id: 'Photo #13',
+          title: 'Ferraillage poteaux façade sud',
+          date: 'Hier · 16:18 UTC',
+          geoStatus: 'verified_on_site',
+          badgeText: 'Vérifiée · ±6 m',
+          coords: '5.359810, -4.008090',
+          distance: '58 m du centre',
+          sha256: '4e91b7c2d05a8f31c6e4a2b9f07d13e8a5c2b4f6e1d9a8c3b7e2f4a9d1c6e805',
+          threadId: 'milestone-3',
+          svgType: 'rebar'
+        },
+        {
+          id: 'Photo #14',
+          title: 'Livraison ciment CPJ 45 (dépôt)',
+          date: '26 nov. · 09:05 UTC',
+          geoStatus: 'outside_geofence',
+          badgeText: 'Hors périmètre · 2,4 km',
+          coords: '5.378120, -3.991400',
+          distance: '2 410 m du centre',
+          sha256: 'c2f8a1e4b906d37f5e1a8c4b2d9f6e0a3c7b5d1e8f2a4c9b6d0e3f7a1c5b8e29',
+          threadId: 'photo-14',
+          svgType: 'depot'
+        }
+      ],
+      multiSites: [
+        { name: 'Villa Cocody Riviera 4', city: 'Cocody, Abidjan', progress: '64,5 %', budget: '44 620 000 / 48 500 000 FCFA', status: 'warning', statusLabel: '1 jalon contesté' },
+        { name: 'Résidence Bingerville', city: 'Bingerville, Abidjan', progress: '81,0 %', budget: '61 200 000 / 75 000 000 FCFA', status: 'verified', statusLabel: 'Conforme' },
+        { name: 'Villa Assinie Mafia', city: 'Assinie, Sud-Comoé', progress: '34,0 %', budget: '18 500 000 / 54 000 000 FCFA', status: 'neutral', statusLabel: 'En cours' }
+      ],
+      offlineQueue: [],
+      channels: [
+        { id: 'general', name: '# general', sub: 'Canal principal du chantier · Villa Cocody Riviera 4' },
+        { id: 'milestone-3', name: 'Jalon #3 Dalle · Contesté', sub: 'Fil contextuel · Validation RG-06' },
+        { id: 'incident-1', name: 'Incident Fissure', sub: 'Fil contextuel · Suivi correctif' },
+        { id: 'photo-14', name: 'Photo #14 · Hors périmètre', sub: 'Fil contextuel · Preuve géolocalisée' }
+      ],
+      messages: {
+        'general': [
+          { author: 'Moussa Traoré', initials: 'MT', role: 'Chef de chantier', time: '09:15', text: 'Bonjour @proprietaire et @architecte, l\'équipe a repris le coffrage de la dalle R+1 ce matin.' },
+          { system: true, text: '<strong>Photo #12 certifiée</strong> ajoutée au journal · Vérifiée sur chantier (±8 m · SHA-256 scellé).' },
+          { author: 'Amadou Koné', initials: 'AK', role: 'Propriétaire Diaspora', time: '11:50', text: 'Merci Moussa, les photos sont nettes. On valide la suite dès le retour de @architecte sur l\'angle nord.' }
+        ],
+        'milestone-3': [
+          { system: true, text: '<strong>Jalon #3 (Dalle R+1) contesté</strong> par Amadou Koné · Motif : « Enrobage acier à vérifier angle nord » (RG-06).' },
+          { author: 'Claire Yao', initials: 'CY', role: 'Architecte DPLG', time: '13:10', text: 'Bien noté @proprietaire. Je passe sur site à 15h30 avec @chef pour contrôler les cales à béton avant coulage.' }
+        ],
+        'incident-1': [
+          { system: true, text: '<strong>Incident mineur clos</strong> · Micro-fissure de retrait sur enduit clôture est, reprise effectuée.' },
+          { author: 'Moussa Traoré', initials: 'MT', role: 'Chef de chantier', time: 'Hier 17:05', text: 'Reprise terminée et vérifiée par photo géolocalisée.' }
+        ],
+        'photo-14': [
+          { system: true, text: '<strong>Alerte Geofence</strong> · Photo #14 prise à 2,4 km du périmètre autorisé (200 m).' },
+          { author: 'Moussa Traoré', initials: 'MT', role: 'Chef de chantier', time: '26 nov. 09:12', text: 'Photo prise au dépôt fournisseur avant chargement du camion pour justifier le bon de livraison.' }
+        ]
+      }
+    };
+
+    /* ========================================================================
+       ILLUSTRATIONS SVG MINIMALISTES POUR LES PHOTOS CHANTIER
+       ======================================================================== */
+    function getPhotoSvg(type) {
+      if (type === 'slab') {
+        return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <rect width="120" height="120" fill="#F3F4F6"/>
+          <rect x="0" y="76" width="120" height="44" fill="#E5E7EB"/>
+          <path d="M16 76 L46 42 L106 42 L94 76 Z" fill="#D1D5DB"/>
+          <line x1="28" y1="76" x2="28" y2="30" stroke="#9CA3AF" stroke-width="3"/>
+          <line x1="92" y1="76" x2="92" y2="30" stroke="#9CA3AF" stroke-width="3"/>
+          <line x1="20" y1="38" x2="100" y2="38" stroke="#D97706" stroke-width="2.5"/>
+        </svg>`;
+      }
+      if (type === 'rebar') {
+        return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <rect width="120" height="120" fill="#F8FAFC"/>
+          <rect x="24" y="24" width="72" height="96" fill="#E5E7EB"/>
+          <line x1="38" y1="24" x2="38" y2="120" stroke="#6B7280" stroke-width="2"/>
+          <line x1="60" y1="24" x2="60" y2="120" stroke="#6B7280" stroke-width="2"/>
+          <line x1="82" y1="24" x2="82" y2="120" stroke="#6B7280" stroke-width="2"/>
+          <line x1="24" y1="52" x2="96" y2="52" stroke="#9CA3AF" stroke-width="2"/>
+          <line x1="24" y1="84" x2="96" y2="84" stroke="#9CA3AF" stroke-width="2"/>
+        </svg>`;
+      }
+      return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+        <rect width="120" height="120" fill="#F3F4F6"/>
+        <rect x="18" y="64" width="36" height="24" rx="3" fill="#D1D5DB"/>
+        <rect x="60" y="64" width="36" height="24" rx="3" fill="#D1D5DB"/>
+        <rect x="38" y="38" width="38" height="24" rx="3" fill="#E5E7EB" stroke="#D1D5DB"/>
+        <circle cx="94" cy="28" r="7" fill="#FEE2E2" stroke="#EF4444" stroke-width="1.5"/>
+      </svg>`;
+    }
+
+    /* ========================================================================
+       CONTRÔLES GLOBAUX (VIEWPORT, PLEIN SOLEIL, RÉSEAU, NAVIGATION)
+       ======================================================================== */
+    function setViewport(mode) {
+      state.viewport = mode;
+      document.getElementById('viewportStage').classList.toggle('is-mobile', mode === 'mobile');
+      document.getElementById('btnViewDesktop').classList.toggle('active', mode === 'desktop');
+      document.getElementById('btnViewMobile').classList.toggle('active', mode === 'mobile');
+    }
+
+    function setTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('btnThemeNormal').classList.toggle('active', theme === 'normal');
+      document.getElementById('btnThemeSun').classList.toggle('active', theme === 'sunlight');
+    }
+
+    function setNetwork(isOnline) {
+      state.online = isOnline;
+      document.getElementById('btnNetOnline').classList.toggle('active', isOnline);
+      document.getElementById('btnNetOffline').classList.toggle('active', !isOnline);
+      document.getElementById('offlineBanner').classList.toggle('hidden', isOnline);
+      const mobPill = document.getElementById('mobileNetPill');
+      mobPill.className = isOnline ? 'pill pill-verified' : 'pill pill-warning';
+      mobPill.textContent = isOnline ? 'En ligne' : 'Hors ligne';
+
+      const waPill = document.getElementById('whatsappRelayPill');
+      waPill.className = isOnline ? 'pill pill-neutral' : 'pill pill-warning';
+      waPill.textContent = isOnline ? 'Relais WhatsApp prêt' : 'Relais WhatsApp/SMS actif';
+
+      if (!isOnline && state.offlineQueue.length === 0) {
+        state.offlineQueue.push({
+          id: Date.now(),
+          title: 'Photo ferraillage poutre nord',
+          milestone: 'Jalon #3 — Dalle R+1',
+          size: '1,2 Mo · Compressé',
+          time: 'En attente'
+        });
+        renderQueue();
+      }
+      showToast(isOnline ? 'Connexion rétablie' : 'Mode hors connexion activé · Stockage local IndexedDB');
+    }
+
+    function goScreen(id) {
+      state.screen = id;
+      document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + id));
+      document.querySelectorAll('.nav-item, .bottom-nav button').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-screen') === id);
+      });
+    }
+
+    /* ========================================================================
+       ÉCRAN 1 — OTP
+       ======================================================================== */
+    function setOtpChannel(ch) {
+      state.otpChannel = ch === 'whatsapp' ? 'WhatsApp' : 'SMS';
+      document.getElementById('otpWhatsApp').classList.toggle('active', ch === 'whatsapp');
+      document.getElementById('otpSms').classList.toggle('active', ch === 'sms');
+      document.getElementById('otpChannelLabel').textContent = state.otpChannel;
+    }
+
+    function completeAuth() {
+      const role = document.getElementById('authRoleSelect').value;
+      const mapRole = {
+        owner: { name: 'Amadou Koné', role: 'Propriétaire Diaspora', initials: 'AK', target: 'dashboard' },
+        field: { name: 'Moussa Traoré', role: 'Chef de chantier', initials: 'MT', target: 'field' },
+        architect: { name: 'Claire Yao', role: 'Architecte DPLG', initials: 'CY', target: 'dashboard' }
+      }[role];
+      document.getElementById('sidebarUserName').textContent = mapRole.name;
+      document.getElementById('sidebarUserRole').textContent = mapRole.role;
+      document.getElementById('sidebarAvatar').textContent = mapRole.initials;
+      document.getElementById('mobileRoleLabel').textContent = mapRole.role;
+      goScreen(mapRole.target);
+      showToast('Connecté en tant que ' + mapRole.role);
+    }
+
+    /* ========================================================================
+       ÉCRAN 2 — DASHBOARD, JALONS RG-02/RG-06 & PREUVES SHA-256
+       ======================================================================== */
+    function computeWeightedProgress() {
+      const total = state.milestones.reduce((acc, m) => acc + (m.weight * m.progress) / 100, 0);
+      return total.toFixed(1).replace('.', ',');
+    }
+
+    function renderMilestones() {
+      const pctStr = computeWeightedProgress();
+      const pctNum = parseFloat(pctStr.replace(',', '.'));
+      document.getElementById('kpiProgressVal').textContent = pctStr + ' %';
+      document.getElementById('kpiProgressBar').style.width = pctNum + '%';
+      document.getElementById('chartActiveVal').textContent = pctStr + '%';
+
+      const m3 = state.milestones.find(m => m.id === 3);
+      const pillEl = document.getElementById('kpiMilestonePill');
+      if (m3.status === 'validated') {
+        pillEl.className = 'pill pill-verified'; pillEl.textContent = 'Validé';
+      } else if (m3.status === 'contested') {
+        pillEl.className = 'pill pill-danger'; pillEl.textContent = 'Contesté';
+      } else {
+        pillEl.className = 'pill pill-neutral'; pillEl.textContent = 'En cours';
+      }
+
+      const statusMeta = {
+        validated: { cls: 'pill-verified', label: 'Validé', bar: 'verified' },
+        contested: { cls: 'pill-danger', label: 'Contesté', bar: 'danger' },
+        in_progress: { cls: 'pill-warning', label: 'En cours', bar: 'accent' },
+        upcoming: { cls: 'pill-neutral', label: 'À venir', bar: '' }
+      };
+
+      const html = state.milestones.map(m => {
+        const sm = statusMeta[m.status];
+        const canAct = m.status === 'contested' || m.status === 'in_progress';
+        return `
+          <div class="milestone-row">
+            <div class="milestone-top">
+              <div class="milestone-title-wrap">
+                <span class="milestone-name">${m.name}</span>
+                <span class="milestone-weight tabular">Poids ${m.weight} %</span>
+                <span class="pill ${sm.cls}">${sm.label}</span>
+              </div>
+              <div class="milestone-actions">
+                ${canAct ? `
+                  <button class="btn btn-secondary btn-sm" onclick="validateMilestone(${m.id})">Valider</button>
+                  <button class="btn btn-ghost btn-sm" onclick="openContestModal(${m.id})">Contester</button>
+                ` : ''}
+              </div>
+            </div>
+            ${m.status === 'contested' && m.reason ? `<div style="font-size:12px;color:var(--status-danger);">Motif : ${m.reason}</div>` : ''}
+            <div class="milestone-bar-row">
+              <div class="progress-track"><div class="progress-fill ${sm.bar}" style="width:${m.progress}%;"></div></div>
+              <span class="milestone-pct tabular">${m.progress}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('milestonesContainer').innerHTML = html;
+    }
+
+    function validateMilestone(id) {
+      const m = state.milestones.find(x => x.id === id);
+      if (!m) return;
+      m.status = 'validated';
+      m.progress = 100;
+      m.reason = '';
+      renderMilestones();
+      state.messages['general'].push({
+        system: true,
+        text: `<strong>Jalon « ${m.name} » validé</strong> par le propriétaire · Avancement pondéré recalculé (${computeWeightedProgress()} %).`
+      });
+      renderChat();
+      showToast('Jalon validé · Avancement pondéré mis à jour');
+    }
+
+    function openContestModal(id) {
+      const m = state.milestones.find(x => x.id === id);
+      openModal(`
+        <div class="modal-header">
+          <h3 class="modal-title">Contester le jalon</h3>
+          <button class="btn-ghost" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:13px;color:var(--text-secondary);margin:0 0 14px;">
+          Conformément à la règle <strong>RG-06</strong>, le motif est obligatoire et ouvre automatiquement un fil de discussion dédié.
+        </p>
+        <div class="field-group">
+          <label class="field-label">Jalon concerné</label>
+          <input class="input" value="${m.name}" disabled />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Motif de contestation</label>
+          <textarea id="contestReasonInput" class="textarea" rows="3" placeholder="Décrivez le point à vérifier sur chantier…">${m.reason || ''}</textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal()">Annuler</button>
+          <button class="btn btn-primary" onclick="submitContest(${id})">Enregistrer la contestation</button>
+        </div>
+      `);
+    }
+
+    function submitContest(id) {
+      const reason = document.getElementById('contestReasonInput').value.trim();
+      if (!reason) { showToast('Veuillez indiquer un motif (RG-06)'); return; }
+      const m = state.milestones.find(x => x.id === id);
+      m.status = 'contested';
+      m.reason = reason;
+      renderMilestones();
+      state.messages['milestone-3'].push({
+        system: true,
+        text: `<strong>Contestation enregistrée</strong> sur ${m.name} · Motif : « ${reason} ».`
+      });
+      renderChat();
+      closeModal();
+      showToast('Jalon contesté · Fil contextuel mis à jour');
+    }
+
+    function renderPhotos() {
+      const html = state.photos.slice(0, 3).map((p, idx) => {
+        const pillCls = p.geoStatus === 'verified_on_site' ? 'pill-verified' : (p.geoStatus === 'outside_geofence' ? 'pill-danger' : 'pill-neutral');
+        return `
+          <div class="photo-item" onclick="openShaModal(${idx})">
+            <div class="photo-thumb">${getPhotoSvg(p.svgType)}</div>
+            <div class="photo-info">
+              <div class="photo-title">${p.title}</div>
+              <div class="photo-meta">${p.id} · ${p.date}</div>
+              <span class="pill ${pillCls}">${p.badgeText}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('photosContainer').innerHTML = html;
+      document.getElementById('kpiPhotosCount').innerHTML = `${21 + state.photos.length} <span style="font-size:16px;font-weight:500;color:var(--text-tertiary);">/ ${23 + state.photos.length}</span>`;
+    }
+
+    function openShaModal(idx) {
+      const p = state.photos[idx];
+      const pillCls = p.geoStatus === 'verified_on_site' ? 'pill-verified' : 'pill-danger';
+      openModal(`
+        <div class="modal-header">
+          <h3 class="modal-title">Certificat de preuve terrain</h3>
+          <button class="btn-ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+          <div class="photo-thumb" style="width:68px;height:68px;">${getPhotoSvg(p.svgType)}</div>
+          <div>
+            <div style="font-weight:600;font-size:14.5px;">${p.title}</div>
+            <div style="font-size:12px;color:var(--text-secondary);margin:3px 0 6px;">${p.id} · ${p.date}</div>
+            <span class="pill ${pillCls}">${p.badgeText}</span>
+          </div>
+        </div>
+        <div class="kv-list">
+          <div class="kv-row"><span class="kv-k">Coordonnées WGS84</span><span class="kv-v mono">${p.coords}</span></div>
+          <div class="kv-row"><span class="kv-k">Distance au chantier</span><span class="kv-v tabular">${p.distance}</span></div>
+          <div class="kv-row"><span class="kv-k">Horodatage scellé</span><span class="kv-v mono">${p.date}</span></div>
+          <div class="kv-row"><span class="kv-k">Empreinte SHA-256</span><span class="kv-v mono" style="font-size:11px;">${p.sha256}</span></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal(); openThread('${p.threadId}')">Ouvrir le fil</button>
+          <button class="btn btn-primary" onclick="closeModal()">Fermer</button>
+        </div>
+      `);
+    }
+
+    function openPdfModal() {
+      openModal(`
+        <div class="modal-header">
+          <h3 class="modal-title">Aperçu · Rapport mensuel PDF</h3>
+          <button class="btn-ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div style="border:1px solid var(--border-default);border-radius:12px;padding:18px;background:var(--bg-subtle);margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+            <div>
+              <div style="font-size:11px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.06em;">Rapport certifié · Novembre 2026</div>
+              <div style="font-size:16px;font-weight:600;margin-top:2px;">Villa Cocody Riviera 4</div>
+            </div>
+            <span class="pill pill-verified">Signé SHA-256</span>
+          </div>
+          <div class="kv-list">
+            <div class="kv-row"><span class="kv-k">Avancement global pondéré</span><span class="kv-v tabular">${computeWeightedProgress()} %</span></div>
+            <div class="kv-row"><span class="kv-k">Budget engagé (déclaratif)</span><span class="kv-v tabular">44 620 000 FCFA (92 %)</span></div>
+            <div class="kv-row"><span class="kv-k">Preuves géolocalisées incluses</span><span class="kv-v tabular">24 photos vérifiées</span></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal()">Fermer</button>
+          <button class="btn btn-primary" onclick="closeModal(); showToast('Rapport PDF mensuel téléchargé')">Télécharger le PDF</button>
+        </div>
+      `);
+    }
+
+    /* ========================================================================
+       ÉCRAN 3 — MODE TERRAIN & FILE HORS CONNEXION
+       ======================================================================== */
+    function refreshGps() {
+      const jitter = (Math.random() * 0.00004).toFixed(6);
+      const acc = Math.floor(5 + Math.random() * 5);
+      document.getElementById('gpsLockText').textContent = `5.3599${jitter.slice(-2)}, -4.0082${jitter.slice(-2)} · ±${acc} m`;
+      showToast('Position GPS actualisée (±' + acc + ' m)');
+    }
+
+    function startCapture() {
+      document.getElementById('captureStep2').classList.remove('hidden');
+    }
+
+    function cancelCapture() {
+      document.getElementById('captureStep2').classList.add('hidden');
+    }
+
+    function submitCapture() {
+      const milestone = document.getElementById('captureMilestone').value;
+      const note = document.getElementById('captureNote').value.trim() || 'Contrôle visuel sur chantier';
+      document.getElementById('captureNote').value = '';
+      cancelCapture();
+
+      if (!state.online) {
+        state.offlineQueue.unshift({
+          id: Date.now(),
+          title: note,
+          milestone,
+          size: '1,1 Mo · Compressé',
+          time: 'À l\'instant'
+        });
+        renderQueue();
+        showToast('Enregistré hors connexion (IndexedDB)');
+      } else {
+        state.photos.unshift({
+          id: 'Photo #' + (12 + state.photos.length),
+          title: note,
+          date: 'À l\'instant · UTC',
+          geoStatus: 'verified_on_site',
+          badgeText: 'Vérifiée · ±8 m',
+          coords: '5.359952, -4.008256',
+          distance: '42 m du centre',
+          sha256: '9f4c2b81e7a0d51c82f4e901a3b7c6d2e8f1a4b9c7d0e2f5a8b3c1d6e9f4b81e',
+          threadId: 'general',
+          svgType: 'slab'
+        });
+        renderPhotos();
+        showToast('Preuve certifiée envoyée au chantier');
+      }
+    }
+
+    function openIncidentModal() {
+      openModal(`
+        <div class="modal-header">
+          <h3 class="modal-title">Déclarer un incident grave</h3>
+          <button class="btn-ghost" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:13px;color:var(--text-secondary);margin:0 0 14px;">
+          Déclenche une alerte immédiate auprès du propriétaire et de l'architecte (Push + WhatsApp).
+        </p>
+        <div class="field-group">
+          <label class="field-label">Catégorie</label>
+          <select id="incType" class="select">
+            <option>Sécurité / structure</option>
+            <option>Non-conformité matériau</option>
+            <option>Arrêt de chantier / intempérie</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Description précise</label>
+          <textarea id="incDesc" class="textarea" rows="3" placeholder="Ex. Livraison acier diamètre non conforme au plan béton…"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal()">Annuler</button>
+          <button class="btn btn-primary" onclick="submitIncident()">Envoyer l'alerte</button>
+        </div>
+      `);
+    }
+
+    function submitIncident() {
+      const type = document.getElementById('incType').value;
+      const desc = document.getElementById('incDesc').value.trim() || 'Incident signalé depuis le chantier';
+      state.messages['incident-1'].push({
+        system: true,
+        text: `<strong>Incident grave (${type})</strong> · ${desc} · GPS verrouillé 5.359952, -4.008256.`
+      });
+      renderChat();
+      closeModal();
+      showToast('Alerte incident envoyée immédiatement');
+    }
+
+    function renderQueue() {
+      const count = state.offlineQueue.length;
+      const badge = document.getElementById('navQueueBadge');
+      badge.textContent = count;
+      badge.classList.toggle('hidden', count === 0);
+      document.getElementById('queueSubtitle').textContent = count === 0
+        ? 'IndexedDB · Tout est synchronisé'
+        : `IndexedDB · ${count} élément${count > 1 ? 's' : ''} en attente`;
+      document.getElementById('offlineBannerText').textContent = count === 0
+        ? 'Mode hors connexion · Les captures seront stockées localement.'
+        : `Mode hors connexion · ${count} élément${count > 1 ? 's' : ''} en attente de synchronisation.`;
+
+      if (count === 0) {
+        document.getElementById('queueList').innerHTML = `<div style="font-size:12.5px;color:var(--text-tertiary);padding:6px 0;">Aucune capture en attente d'envoi.</div>`;
+        return;
+      }
+      document.getElementById('queueList').innerHTML = state.offlineQueue.map(q => `
+        <div class="queue-item">
+          <div>
+            <div style="font-size:13px;font-weight:600;">${q.title}</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);">${q.milestone} · ${q.size}</div>
+          </div>
+          <span class="pill pill-warning">${q.time}</span>
+        </div>
+      `).join('');
+    }
+
+    function syncQueue() {
+      if (state.offlineQueue.length === 0) { showToast('Aucun élément à synchroniser'); return; }
+      if (!state.online) { setNetwork(true); }
+      const wrap = document.getElementById('syncProgressWrap');
+      const bar = document.getElementById('syncProgressBar');
+      wrap.classList.remove('hidden');
+      bar.style.width = '25%';
+      setTimeout(() => { bar.style.width = '70%'; }, 250);
+      setTimeout(() => {
+        bar.style.width = '100%';
+        const synced = state.offlineQueue.length;
+        state.offlineQueue = [];
+        renderQueue();
+        setTimeout(() => {
+          wrap.classList.add('hidden');
+          bar.style.width = '0%';
+          showToast(`${synced} élément${synced > 1 ? 's synchronisés' : ' synchronisé'} sans perte`);
+        }, 280);
+      }, 650);
+    }
+
+    /* ========================================================================
+       ÉCRAN 4 — CARTE & GEOFENCING
+       ======================================================================== */
+    function setMapMode(mode) {
+      state.mapMode = mode;
+      document.getElementById('btnMapSingle').classList.toggle('active', mode === 'single');
+      document.getElementById('btnMapMulti').classList.toggle('active', mode === 'multi');
+      document.getElementById('mapSvgSingle').classList.toggle('hidden', mode !== 'single');
+      document.getElementById('mapSvgMulti').classList.toggle('hidden', mode !== 'multi');
+      if (mode === 'single') selectMapPhoto(state.selectedPhotoIdx);
+      else selectMultiSite(0);
+    }
+
+    function selectMapPhoto(idx) {
+      state.selectedPhotoIdx = idx;
+      const p = state.photos[idx] || state.photos[0];
+      const pillCls = p.geoStatus === 'verified_on_site' ? 'pill-verified' : 'pill-danger';
+      document.getElementById('mapDetailCard').innerHTML = `
+        <div class="card-header" style="margin-bottom:14px;">
+          <div>
+            <h2 class="card-title">${p.id}</h2>
+            <div class="card-meta">${p.date}</div>
+          </div>
+          <span class="pill ${pillCls}">${p.badgeText}</span>
+        </div>
+        <div style="height:126px;border-radius:10px;overflow:hidden;border:1px solid var(--border-default);margin-bottom:16px;">
+          ${getPhotoSvg(p.svgType)}
+        </div>
+        <div style="font-size:14px;font-weight:600;margin-bottom:12px;">${p.title}</div>
+        <div class="kv-list" style="margin-bottom:18px;">
+          <div class="kv-row"><span class="kv-k">WGS84</span><span class="kv-v mono">${p.coords}</span></div>
+          <div class="kv-row"><span class="kv-k">Distance</span><span class="kv-v tabular">${p.distance}</span></div>
+          <div class="kv-row"><span class="kv-k">SHA-256</span><span class="kv-v mono">${p.sha256.slice(0, 14)}…</span></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="openThread('${p.threadId}')">Ouvrir le fil photo</button>
+      `;
+    }
+
+    function selectMultiSite(idx) {
+      const s = state.multiSites[idx];
+      const pillCls = s.status === 'verified' ? 'pill-verified' : (s.status === 'warning' ? 'pill-warning' : 'pill-neutral');
+      document.getElementById('mapDetailCard').innerHTML = `
+        <div class="card-header" style="margin-bottom:14px;">
+          <div>
+            <h2 class="card-title">${s.name}</h2>
+            <div class="card-meta">${s.city}</div>
+          </div>
+          <span class="pill ${pillCls}">${s.statusLabel}</span>
+        </div>
+        <div class="kv-list" style="margin-bottom:18px;">
+          <div class="kv-row"><span class="kv-k">Avancement pondéré</span><span class="kv-v tabular">${s.progress}</span></div>
+          <div class="kv-row"><span class="kv-k">Budget engagé</span><span class="kv-v tabular">${s.budget}</span></div>
+          <div class="kv-row"><span class="kv-k">Périmètre geofence</span><span class="kv-v tabular">200 m</span></div>
+        </div>
+        <button class="btn btn-secondary" style="width:100%;" onclick="setMapMode('single')">Inspecter le périmètre</button>
+      `;
+    }
+
+    /* ========================================================================
+       ÉCRAN 5 — CHAT TEMPS RÉEL (STYLE LINEAR / SLACK ÉPURÉ)
+       ======================================================================== */
+    function openThread(channelId) {
+      state.activeChannel = channelId;
+      goScreen('chat');
+      renderChat();
+    }
+
+    function formatMentions(text) {
+      return text.replace(/(@[a-zA-Z0-9_]+)/g, '<span class="mention">$1</span>');
+    }
+
+    function renderChat() {
+      document.getElementById('channelList').innerHTML = state.channels.map(c => `
+        <button class="channel-btn ${c.id === state.activeChannel ? 'active' : ''}" onclick="state.activeChannel='${c.id}'; renderChat()">
+          <span>${c.name}</span>
+        </button>
+      `).join('');
+
+      const active = state.channels.find(c => c.id === state.activeChannel);
+      document.getElementById('activeChannelTitle').textContent = active.name;
+      document.getElementById('activeChannelSub').textContent = active.sub;
+
+      const msgs = state.messages[state.activeChannel] || [];
+      document.getElementById('chatMessages').innerHTML = msgs.map(m => {
+        if (m.system) {
+          return `<div class="msg-system">${m.text}</div>`;
+        }
+        return `
+          <div class="msg-row">
+            <div class="avatar">${m.initials}</div>
+            <div class="msg-body">
+              <div class="msg-head">
+                <span class="msg-author">${m.author}</span>
+                <span class="msg-role">${m.role}</span>
+                <span class="msg-time tabular">${m.time}</span>
+              </div>
+              <div class="msg-text">${formatMentions(m.text)}</div>
+              ${m.gps ? `
+                <div class="msg-gps-card">
+                  <span class="pill pill-verified">Position vérifiée</span>
+                  <span class="mono">${m.gps}</span>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+      const box = document.getElementById('chatMessages');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function insertMention(tag) {
+      const inp = document.getElementById('chatInput');
+      inp.value = (inp.value ? inp.value + ' ' : '') + tag;
+      inp.focus();
+    }
+
+    function shareGpsInChat() {
+      const now = new Date();
+      const t = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+      state.messages[state.activeChannel].push({
+        author: document.getElementById('sidebarUserName').textContent,
+        initials: document.getElementById('sidebarAvatar').textContent,
+        role: document.getElementById('sidebarUserRole').textContent,
+        time: state.online ? t : t + ' · En attente',
+        text: 'Position actuelle partagée depuis le chantier.',
+        gps: '5.359952, -4.008256 · ±8 m'
+      });
+      renderChat();
+      showToast('Position GPS partagée dans le fil');
+    }
+
+    function sendMessage() {
+      const inp = document.getElementById('chatInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      const now = new Date();
+      const t = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+      state.messages[state.activeChannel].push({
+        author: document.getElementById('sidebarUserName').textContent,
+        initials: document.getElementById('sidebarAvatar').textContent,
+        role: document.getElementById('sidebarUserRole').textContent,
+        time: state.online ? t : t + ' · Relais WhatsApp',
+        text: val
+      });
+      inp.value = '';
+      renderChat();
+    }
+
+    /* ========================================================================
+       MODALES & TOAST
+       ======================================================================== */
+    function openModal(html) {
+      document.getElementById('modalContent').innerHTML = html;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    /* INIT */
+    renderMilestones();
+    renderPhotos();
+    renderQueue();
+    selectMapPhoto(0);
+    renderChat();
+  </script>
+</body>
+</html>

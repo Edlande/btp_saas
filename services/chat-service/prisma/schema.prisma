@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ChatChannelType {
+  project_general
+  milestone_thread
+  incident_thread
+  media_thread
+  direct
+}
+
+enum ChatMessageType {
+  text
+  media
+  location
+  system_event
+}
+
+model ChatChannel {
+  id              String          @id @db.Uuid
+  organization_id String          @db.Uuid
+  project_id      String          @db.Uuid
+  channel_type    ChatChannelType
+  context_id      String?         @db.Uuid
+  title           String          @db.VarChar(180)
+  is_archived     Boolean         @default(false)
+  last_message_at DateTime?       @db.Timestamptz(6)
+  created_at      DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime        @updatedAt @db.Timestamptz(6)
+
+  messages     ChatMessage[]
+  read_cursors ChatReadCursor[]
+
+  @@unique([project_id, channel_type, context_id])
+  @@index([organization_id])
+  @@index([organization_id, project_id])
+  @@map("chat_channels")
+}
+
+model ChatMessage {
+  id                  String          @id @db.Uuid
+  organization_id     String          @db.Uuid
+  project_id          String          @db.Uuid
+  channel_id          String          @db.Uuid
+  sender_user_id      String          @db.Uuid
+  client_message_id   String          @db.Uuid
+  message_type        ChatMessageType
+  body                String?         @db.Text
+  media_id            String?         @db.Uuid
+  latitude            Float?
+  longitude           Float?
+  gps_accuracy_m      Float?
+  reply_to_message_id String?         @db.Uuid
+  mentions            String[]        @db.Uuid
+  created_at          DateTime        @default(now()) @db.Timestamptz(6)
+  edited_at           DateTime?       @db.Timestamptz(6)
+
+  channel ChatChannel @relation(fields: [channel_id], references: [id], onDelete: Cascade)
+
+  @@unique([project_id, client_message_id])
+  @@index([organization_id, channel_id, created_at])
+  @@index([channel_id, id])
+  @@map("chat_messages")
+}
+
+model ChatReadCursor {
+  channel_id           String   @db.Uuid
+  user_id              String   @db.Uuid
+  organization_id      String   @db.Uuid
+  last_read_message_id String   @db.Uuid
+  last_read_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  channel ChatChannel @relation(fields: [channel_id], references: [id], onDelete: Cascade)
+
+  @@id([channel_id, user_id])
+  @@index([organization_id, user_id])
+  @@map("chat_read_cursors")
+}
+
+model LocalProjectMember {
+  project_id      String    @db.Uuid
+  user_id         String    @db.Uuid
+  organization_id String    @db.Uuid
+  full_name       String    @db.VarChar(180)
+  project_role    String    @db.VarChar(40)
+  revoked_at      DateTime? @db.Timestamptz(6)
+  updated_at      DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@id([project_id, user_id])
+  @@index([organization_id, project_id])
+  @@map("local_project_members")
+}
+
+model OutboxEvent {
+  id              String    @id @db.Uuid
+  event_type      String    @db.VarChar(120)
+  event_version   Int       @default(1)
+  routing_key     String    @db.VarChar(160)
+  organization_id String    @db.Uuid
+  project_id      String?   @db.Uuid
+  correlation_id  String    @db.Uuid
+  payload         Json
+  published_at    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([published_at, created_at])
+  @@index([organization_id])
+  @@map("outbox_events")
+}
+
+model ProcessedEvent {
+  event_id     String   @id @db.Uuid
+  event_type   String   @db.VarChar(120)
+  processed_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("processed_events")
+}
+
+model IdempotencyKey {
+  key           String   @id @db.VarChar(120)
+  request_hash  String   @db.VarChar(64)
+  response_code Int
+  response_body Json
+  expires_at    DateTime @db.Timestamptz(6)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([expires_at])
+  @@map("idempotency_keys")
+}

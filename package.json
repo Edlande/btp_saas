@@ -1,0 +1,27 @@
+{
+  "name": "neria-platform-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Neria / Dreamer — Plateforme SaaS d'intermédiation technologique pour le suivi de chantiers BTP (Côte d'Ivoire & Diaspora)",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "build:shared": "npm --workspace=@neria/btp-shared run build",
+    "test:shared": "npm --workspace=@neria/btp-shared run test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.0"
+  }
+}

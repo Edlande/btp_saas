@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+@theme {
+  /* Palette Minérale & Architecture de Luxe */
+  --color-obsidian: #0E0F11;
+  --color-obsidian-soft: #18191C;
+  --color-ivory: #F6F3ED;
+  --color-sand: #EAE2D6;
+  --color-travertine: #EFE9DF;
+  --color-bronze: #B88B4A;
+  --color-bronze-hover: #9C7338;
+  --color-champagne: #D4B483;
+
+  /* Surfaces & Bordures (compatibilité PWA Dashboard/Field/Map/Chat) */
+  --color-surface-canvas: #F6F3ED;
+  --color-surface-card: #FAF8F4;
+  --color-surface-subtle: #EFE9DF;
+  --color-surface-hover: #EAE2D6;
+  --color-border-default: rgba(18, 18, 16, 0.12);
+  --color-border-strong: rgba(18, 18, 16, 0.24);
+
+  /* Encre & Accent Bronze */
+  --color-brand-primary: #0E0F11;
+  --color-brand-primary-hover: #18191C;
+  --color-brand-primary-soft: #EFE9DF;
+  --color-brand-accent: #B88B4A;
+  --color-brand-accent-hover: #9C7338;
+  --color-brand-accent-soft: rgba(184, 139, 74, 0.12);
+
+  /* Textes */
+  --color-text-primary: #121210;
+  --color-text-secondary: #6F665B;
+  --color-text-tertiary: #8C8275;
+
+  /* Sémantique Pilules */
+  --color-status-verified: #1F5E43;
+  --color-status-verified-bg: rgba(31, 94, 67, 0.10);
+  --color-status-verified-dot: #1F5E43;
+
+  --color-status-danger: #DC2626;
+  --color-status-danger-bg: #FEF2F2;
+  --color-status-danger-dot: #DC2626;
+
+  --color-status-warning: #9C7338;
+  --color-status-warning-bg: rgba(184, 139, 74, 0.12);
+  --color-status-warning-dot: #B88B4A;
+
+  --color-status-neutral: #5C554C;
+  --color-status-neutral-bg: #EFE9DF;
+  --color-status-neutral-dot: #8C8275;
+
+  /* Typographie */
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-display: "Cormorant Garamond", "Plus Jakarta Sans", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Rayons & Ombres */
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --shadow-subtle: 0 1px 2px rgba(14, 15, 17, 0.03);
+  --shadow-elevated: 0 20px 44px -16px rgba(14, 15, 17, 0.12);
+}
+
+:root {
+  --border-width: 1px;
+  --ease-arch: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Mode Plein Soleil (WCAG 2.2 AAA) */
+[data-theme="sunlight"] {
+  --color-ivory: #FFFFFF;
+  --color-sand: #F3F0EA;
+  --color-travertine: #F7F5F0;
+  --color-surface-canvas: #FFFFFF;
+  --color-surface-card: #FFFFFF;
+  --color-surface-subtle: #F3F4F6;
+  --color-surface-hover: #E5E7EB;
+  --color-border-default: #121210;
+  --color-border-strong: #000000;
+  --color-brand-primary: #000000;
+  --color-brand-primary-hover: #18181B;
+  --color-brand-accent: #8A5A19;
+  --color-brand-accent-hover: #6E4611;
+  --color-brand-accent-soft: #FEF3C7;
+  --color-text-primary: #000000;
+  --color-text-secondary: #1F1E1C;
+  --color-text-tertiary: #3F3D39;
+  --shadow-subtle: none;
+  --shadow-elevated: none;
+  --border-width: 1.5px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-surface-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-bronze);
+}
+
+.neria-border {
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--color-border-default);
+}
+
+.neria-border-t {
+  border-top-width: var(--border-width);
+  border-top-style: solid;
+  border-top-color: var(--color-border-default);
+}
+
+.neria-border-b {
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--color-border-default);
+}
+
+.neria-border-r {
+  border-right-width: var(--border-width);
+  border-right-style: solid;
+  border-right-color: var(--color-border-default);
+}
+
+.neria-card {
+  background-color: var(--color-surface-card);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--color-border-default);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-subtle);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.neria-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.neria-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.neria-pill-verified {
+  background-color: var(--color-status-verified-bg);
+  color: var(--color-status-verified);
+}
+.neria-pill-verified::before {
+  background-color: var(--color-status-verified-dot);
+}
+
+.neria-pill-warning {
+  background-color: var(--color-status-warning-bg);
+  color: var(--color-status-warning);
+}
+.neria-pill-warning::before {
+  background-color: var(--color-status-warning-dot);
+}
+
+.neria-pill-danger {
+  background-color: var(--color-status-danger-bg);
+  color: var(--color-status-danger);
+}
+.neria-pill-danger::before {
+  background-color: var(--color-status-danger-dot);
+}
+
+.neria-pill-neutral {
+  background-color: var(--color-status-neutral-bg);
+  color: var(--color-status-neutral);
+}
+.neria-pill-neutral::before {
+  background-color: var(--color-status-neutral-dot);
+}
+
+.neria-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: #EAE2D6;
+  overflow: hidden;
+}
+
+[data-theme="sunlight"] .neria-progress-track {
+  background-color: #E5E7EB;
+}

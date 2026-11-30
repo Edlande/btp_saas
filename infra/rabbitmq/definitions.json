@@ -1,0 +1,499 @@
+{
+  "rabbit_version": "3.13.7",
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "btp.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "btp.events.dlx",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "btp.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "projects.events.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "btp.events.dlx"
+      }
+    },
+    {
+      "name": "journal.events.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "btp.events.dlx"
+      }
+    },
+    {
+      "name": "media.events.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "btp.events.dlx"
+      }
+    },
+    {
+      "name": "chat.events.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "btp.events.dlx"
+      }
+    },
+    {
+      "name": "documents.events.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "btp.events.dlx"
+      }
+    },
+    {
+      "name": "notifications.events.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "btp.events.dlx"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "btp.events.dlx",
+      "vhost": "/",
+      "destination": "btp.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "projects.events.q",
+      "destination_type": "queue",
+      "routing_key": "identity.UserRegistered.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "projects.events.q",
+      "destination_type": "queue",
+      "routing_key": "identity.SubscriptionChanged.*",
+      "arguments": {}
+    },
+
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "journal.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.ProjectCreated.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "journal.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.ProjectLocationUpdated.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "journal.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MemberGranted.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "journal.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MemberRevoked.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "journal.events.q",
+      "destination_type": "queue",
+      "routing_key": "media.MediaUploaded.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "journal.events.q",
+      "destination_type": "queue",
+      "routing_key": "media.MediaProcessed.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "journal.events.q",
+      "destination_type": "queue",
+      "routing_key": "media.MediaRejected.*",
+      "arguments": {}
+    },
+
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "media.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MemberGranted.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "media.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MemberRevoked.*",
+      "arguments": {}
+    },
+
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.ProjectCreated.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MemberGranted.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MemberRevoked.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MilestoneCompleted.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MilestoneValidated.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MilestoneContested.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "journal.IncidentReported.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "media.MediaUploaded.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "media.MediaProcessed.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "media.MediaRejected.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "documents.DocumentAdded.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "documents.ReportGenerated.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "chat.events.q",
+      "destination_type": "queue",
+      "routing_key": "documents.ReportShared.*",
+      "arguments": {}
+    },
+
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "documents.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.ProjectCreated.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "documents.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MemberGranted.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "documents.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MemberRevoked.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "documents.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MilestoneValidated.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "documents.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.BudgetThresholdExceeded.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "documents.events.q",
+      "destination_type": "queue",
+      "routing_key": "journal.JournalEntryAdded.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "documents.events.q",
+      "destination_type": "queue",
+      "routing_key": "journal.GeoVerificationFlagged.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "documents.events.q",
+      "destination_type": "queue",
+      "routing_key": "media.MediaUploaded.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "documents.events.q",
+      "destination_type": "queue",
+      "routing_key": "media.MediaProcessed.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "documents.events.q",
+      "destination_type": "queue",
+      "routing_key": "media.MediaRejected.*",
+      "arguments": {}
+    },
+
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "identity.UserRegistered.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "identity.OrganizationCreated.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MemberGranted.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MemberRevoked.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MilestoneCompleted.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MilestoneValidated.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.MilestoneContested.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "projects.BudgetThresholdExceeded.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "journal.JournalEntryAdded.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "journal.IncidentReported.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "journal.GeoVerificationFlagged.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "chat.ChatMessagePosted.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "documents.DocumentAdded.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "documents.ReportGenerated.*",
+      "arguments": {}
+    },
+    {
+      "source": "btp.events",
+      "vhost": "/",
+      "destination": "notifications.events.q",
+      "destination_type": "queue",
+      "routing_key": "documents.ReportShared.*",
+      "arguments": {}
+    }
+  ]
+}

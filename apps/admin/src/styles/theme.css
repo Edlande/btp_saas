@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  /* Palette Minérale Neria */
+  --color-canvas: #F6F3ED;
+  --color-sidebar: #FBF9F5;
+  --color-surface: #FFFFFF;
+  --color-hover: #FAF8F4;
+  --color-hairline: #E7E1D8;
+  --color-hairline-strong: #D6CEC2;
+
+  /* Encre & Accent */
+  --color-ink: #121210;
+  --color-ink-hover: #262522;
+  --color-taupe: #6F665B;
+  --color-muted: #968D81;
+  --color-bronze: #B88B4A;
+
+  /* Micro-points de statut (uniquement 6px) */
+  --color-dot-ok: #1F5E43;
+  --color-dot-warn: #B88B4A;
+  --color-dot-error: #B91C1C;
+  --color-dot-neutral: #968D81;
+
+  /* Typographie */
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
+  }
+}
+
+.font-wordmark {
+  font-family: var(--font-serif);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,43 @@
+# =============================================================================
+# Plateforme SaaS BTP — Configuration statique Traefik v3 (API Gateway)
+# =============================================================================
+
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+# Dashboard & API interne (dev local sur port 8080 ; désactiver insecure en prod)
+api:
+  dashboard: true
+  insecure: true
+
+# Endpoint /ping pour le healthcheck Docker (`traefik healthcheck --ping`)
+ping: {}
+
+entryPoints:
+  web:
+    address: ":80"
+
+providers:
+  docker:
+    endpoint: "unix:///var/run/docker.sock"
+    exposedByDefault: false
+    network: "btp_edge"
+  file:
+    filename: "/etc/traefik/dynamic.yml"
+    watch: true
+
+log:
+  level: INFO
+  format: json
+
+accessLog:
+  format: json
+  fields:
+    defaultMode: keep
+    headers:
+      defaultMode: drop
+      names:
+        X-Correlation-Id: keep
+        Idempotency-Key: keep
+        User-Agent: keep

@@ -1,0 +1,25 @@
+{
+  "name": "@neria/journal-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Microservice Journal BTP (Preuves terrain, Geofencing Haversine, Sync offline F-21, Versionning immuable RG-13, Incidents RG-14, Carte GeoJSON)",
+  "type": "module",
+  "main": "./dist/server.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/server.js",
+    "test": "node --test dist/**/*.test.js"
+  },
+  "dependencies": {
+    "@neria/btp-shared": "0.1.0",
+    "fastify": "^5.3.0",
+    "jose": "^6.0.11",
+    "uuid": "^14.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.0"
+  }
+}

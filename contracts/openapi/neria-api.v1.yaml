@@ -1,0 +1,2101 @@
+openapi: 3.1.0
+info:
+  title: Neria / Dreamer — API Plateforme SaaS BTP
+  version: 1.0.0
+  summary: Contrat OpenAPI 3.1 unifié des 7 microservices, du coffre-fort documents terrain et du Cockpit Super-Admin.
+  description: |
+    Plateforme SaaS d'intermédiation technologique pour le suivi transparent de projets immobiliers et chantiers BTP (Côte d'Ivoire & Diaspora).
+
+    ### Conventions obligatoires
+    - Préfixe `/v1`, JSON UTF-8 `snake_case`, identifiants **UUID v7**, dates ISO 8601 UTC, montants entiers en **FCFA**.
+    - Pagination par curseur (`?cursor=<opaque>&limit=50`, max `100`).
+    - Idempotence obligatoire sur les `POST` de création via l'en-tête `Idempotency-Key`.
+    - Concurrence optimiste via `If-Match` sur les mutations critiques.
+    - Erreurs conformes à la RFC 9457 (`application/problem+json`) en français.
+    - Temps réel Chat via WebSocket sécurisé JWT RS256 sur `WSS /ws/chat` (événements `message.created`, `typing`, `presence`, `read_receipt`).
+    - Statut d'intermédiaire technologique : Neria / Dreamer ne réalise pas les travaux et ne certifie pas la propriété foncière.
+  contact:
+    name: Neria Engineering
+    url: https://neria.ci
+servers:
+  - url: https://api.neria.ci
+    description: Production (Passerelle API Traefik)
+  - url: http://localhost:8080
+    description: Développement local (Docker Compose)
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Identity
+    description: Authentification OTP, JWT RS256/JWKS, organisations, abonnements et consentements légaux CGU.
+  - name: Projects
+    description: Projets BTP, géorepérage (geofencing), jalons, validations, participants et budget FCFA.
+  - name: Journal
+    description: Journal terrain versionné, incidents, synchronisation hors ligne et carte GeoJSON.
+  - name: Media
+    description: Uploads signés reprenables, intégrité SHA-256, compression et URLs signées 15 min.
+  - name: Chat
+    description: Salons par projet, fils contextuels, synchronisation hors ligne et passerelle WebSocket.
+  - name: Documents
+    description: Coffre-fort documentaire, documents terrain sensibles (filigrane + antivirus + URL 5 min) et rapports PDF.
+  - name: Notifications
+    description: Préférences multi-canal (WhatsApp, SMS, Email), historique et webhooks opérateurs.
+  - name: SuperAdmin
+    description: Cockpit Fondateur (rôle `super_admin` + MFA/OTP) — supervision globale, KYC et santé des services.
+
+paths:
+  # ============================================================================
+  # 1. IDENTITY-SERVICE
+  # ============================================================================
+  /v1/auth/otp/request:
+    post:
+      tags: [Identity]
+      operationId: requestOtp
+      summary: Demander un code OTP (WhatsApp, SMS ou Email)
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target, channel]
+              properties:
+                target:
+                  type: string
+                  description: Numéro E.164 (+225...) ou adresse email.
+                  example: "+2250701020304"
+                channel:
+                  type: string
+                  enum: [whatsapp, sms, email]
+      responses:
+        '202':
+          description: OTP envoyé (max 5 demandes/heure/numéro).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request_id, expires_in_seconds]
+                properties:
+                  request_id:
+                    $ref: '#/components/schemas/UuidV7'
+                  expires_in_seconds:
+                    type: integer
+                    example: 300
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /v1/auth/otp/verify:
+    post:
+      tags: [Identity]
+      operationId: verifyOtp
+      summary: Vérifier l'OTP et obtenir JWT RS256 (15 min) + Refresh Token (30 j)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target, code]
+              properties:
+                target:
+                  type: string
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+                device_info:
+                  type: string
+      responses:
+        '200':
+          description: Authentification réussie.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/auth/refresh:
+    post:
+      tags: [Identity]
+      operationId: refreshToken
+      summary: Renouveler l'access token avec rotation du refresh token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        '200':
+          description: Nouveau couple de jetons.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/auth/logout:
+    post:
+      tags: [Identity]
+      operationId: logout
+      summary: Révoquer le refresh token courant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        '204':
+          description: Session révoquée.
+
+  /v1/auth/consents:
+    post:
+      tags: [Identity]
+      operationId: recordLegalConsent
+      summary: Enregistrer le consentement explicite aux CGU & Clause d'Intermédiaire
+      description: |
+        Obligatoire à l'inscription et à la création de chaque projet. Stockage immuable dans `legal_consents`
+        (avec IP, User-Agent, horodatage UTC et version du document) et émission de l'événement `LegalConsentAccepted`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [document_type, document_version, accepted]
+              properties:
+                document_type:
+                  type: string
+                  enum: [cgu_intermediary, privacy_policy_artci, project_disclaimer]
+                document_version:
+                  type: string
+                  example: "2026.11-v1"
+                accepted:
+                  type: boolean
+                  const: true
+                project_id:
+                  type: [string, "null"]
+                  format: uuid
+      responses:
+        '201':
+          description: Consentement enregistré de manière immuable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalConsent'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /v1/.well-known/jwks.json:
+    get:
+      tags: [Identity]
+      operationId: getJwks
+      summary: Clés publiques RS256 pour la passerelle API et les microservices
+      security: []
+      responses:
+        '200':
+          description: Jeu de clés JSON Web Key Set.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys:
+                    type: array
+                    items:
+                      type: object
+
+  /v1/me:
+    get:
+      tags: [Identity]
+      operationId: getMe
+      summary: Profil utilisateur courant, organisations et rôle global
+      responses:
+        '200':
+          description: Profil utilisateur.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+
+  /v1/organizations:
+    post:
+      tags: [Identity]
+      operationId: createOrganization
+      summary: Créer une organisation (particulier, cabinet, entreprise, promoteur)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type]
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 160
+                type:
+                  type: string
+                  enum: [individual, architect_firm, contractor, developer]
+                country_code:
+                  type: string
+                  default: CI
+      responses:
+        '201':
+          description: Organisation créée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+
+  /v1/organizations/{id}/members:
+    post:
+      tags: [Identity]
+      operationId: addOrganizationMember
+      summary: Ajouter un membre à une organisation
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, role]
+              properties:
+                user_id:
+                  $ref: '#/components/schemas/UuidV7'
+                role:
+                  type: string
+                  enum: [owner, admin, member]
+      responses:
+        '201':
+          description: Membre ajouté.
+
+  /v1/subscriptions/current:
+    get:
+      tags: [Identity]
+      operationId: getCurrentSubscription
+      summary: Statut de l'abonnement actif, limites de projets et mode lecture seule (RG-42)
+      responses:
+        '200':
+          description: Abonnement de l'organisation courante.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+
+  # ============================================================================
+  # 2. PROJECTS-SERVICE
+  # ============================================================================
+  /v1/milestone-templates:
+    get:
+      tags: [Projects]
+      operationId: listMilestoneTemplates
+      summary: Lister les modèles de jalons préremplis (villa, immeuble, rénovation)
+      responses:
+        '200':
+          description: Liste des modèles de jalons.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MilestoneTemplate'
+
+  /v1/projects:
+    get:
+      tags: [Projects]
+      operationId: listProjects
+      summary: Lister les projets accessibles à l'utilisateur (avec GPS pour vue carte)
+      parameters:
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Page de projets.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProjectSummary'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+    post:
+      tags: [Projects]
+      operationId: createProject
+      summary: Créer un projet chantier avec coordonnées GPS, geofence et budget FCFA
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: Projet créé.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetail'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /v1/projects/{id}:
+    get:
+      tags: [Projects]
+      operationId: getProject
+      summary: Détail projet, avancement pondéré (RG-02), jalons, participants et synthèse budget
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Détail complet du projet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/projects/{id}/location:
+    patch:
+      tags: [Projects]
+      operationId: updateProjectLocation
+      summary: Mettre à jour la position GPS et le rayon de géorepérage (geofence) du chantier
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IfMatchHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [latitude, longitude, geofence_radius_m]
+              properties:
+                latitude:
+                  type: number
+                  minimum: -90
+                  maximum: 90
+                longitude:
+                  type: number
+                  minimum: -180
+                  maximum: 180
+                geofence_radius_m:
+                  type: integer
+                  minimum: 50
+                  maximum: 2000
+                  default: 200
+      responses:
+        '200':
+          description: Localisation mise à jour (`ProjectLocationUpdated` émis).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSummary'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /v1/projects/{id}/invitations:
+    post:
+      tags: [Projects]
+      operationId: inviteProjectMember
+      summary: Inviter un participant (propriétaire, entrepreneur, architecte, contrôleur)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_role, channel]
+              properties:
+                phone_e164:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                project_role:
+                  type: string
+                  enum: [owner, contractor, architect, inspector]
+                channel:
+                  type: string
+                  enum: [whatsapp, sms, email]
+      responses:
+        '201':
+          description: Invitation créée et envoyée.
+
+  /v1/projects/{id}/members/{user_id}:
+    delete:
+      tags: [Projects]
+      operationId: revokeProjectMember
+      summary: Révoquer l'accès d'un participant (RG-41, propagation < 10 s)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UuidV7'
+      responses:
+        '204':
+          description: Accès révoqué (`MemberRevoked` émis).
+
+  /v1/projects/{id}/milestones/{mid}:
+    patch:
+      tags: [Projects]
+      operationId: updateMilestone
+      summary: Mettre à jour l'avancement ou le statut d'un jalon (concurrence optimiste)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - name: mid
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UuidV7'
+        - $ref: '#/components/parameters/IfMatchHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                progress_pct:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                status:
+                  type: string
+                  enum: [upcoming, in_progress, completed, delayed]
+      responses:
+        '200':
+          description: Jalon mis à jour.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Milestone'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /v1/projects/{id}/milestones/{mid}/validation:
+    post:
+      tags: [Projects]
+      operationId: validateOrContestMilestone
+      summary: Valider ou contester un jalon terminé (RG-06)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - name: mid
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UuidV7'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approved, contested]
+                comment:
+                  type: string
+                  description: Obligatoire si decision = contested.
+      responses:
+        '201':
+          description: Décision enregistrée dans l'historique immuable.
+
+  /v1/projects/{id}/budget-lines:
+    get:
+      tags: [Projects]
+      operationId: listBudgetLines
+      summary: Lister les postes budgétaires du projet (montants en FCFA)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Postes budgétaires.
+    post:
+      tags: [Projects]
+      operationId: createBudgetLine
+      summary: Créer un poste budgétaire (FCFA entier)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [label, planned_amount_fcfa]
+              properties:
+                label:
+                  type: string
+                planned_amount_fcfa:
+                  $ref: '#/components/schemas/FcfaAmount'
+      responses:
+        '201':
+          description: Poste budgétaire créé.
+
+  /v1/projects/{id}/expenses:
+    post:
+      tags: [Projects]
+      operationId: recordExpense
+      summary: Enregistrer une dépense déclarative (alerte 90 % / 100 %, RG-30)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [budget_line_id, amount_fcfa, expense_date, description]
+              properties:
+                budget_line_id:
+                  $ref: '#/components/schemas/UuidV7'
+                amount_fcfa:
+                  $ref: '#/components/schemas/FcfaAmount'
+                expense_date:
+                  type: string
+                  format: date
+                description:
+                  type: string
+                attachment_media_id:
+                  type: [string, "null"]
+                  format: uuid
+      responses:
+        '201':
+          description: Dépense enregistrée.
+
+  /v1/projects/{id}/payment-schedules/{sid}:
+    get:
+      tags: [Projects]
+      operationId: getPaymentSchedule
+      summary: Consulter une échéance de paiement liée à un jalon
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - name: sid
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UuidV7'
+      responses:
+        '200':
+          description: Échéance de paiement.
+    patch:
+      tags: [Projects]
+      operationId: updatePaymentSchedule
+      summary: Mettre à jour le statut d'un paiement déclaratif (`planned` -> `declared_paid` -> `confirmed`, RG-32)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - name: sid
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UuidV7'
+        - $ref: '#/components/parameters/IfMatchHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [declared_paid, confirmed]
+                paid_amount_fcfa:
+                  $ref: '#/components/schemas/FcfaAmount'
+      responses:
+        '200':
+          description: Statut de paiement mis à jour.
+
+  # ============================================================================
+  # 3. JOURNAL-SERVICE
+  # ============================================================================
+  /v1/projects/{id}/journal/entries:
+    post:
+      tags: [Journal]
+      operationId: createJournalEntry
+      summary: Créer une entrée de journal terrain avec preuve GPS et horodatage
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateJournalEntryRequest'
+      responses:
+        '201':
+          description: Entrée créée et vérifiée par Haversine contre le geofence du projet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JournalEntry'
+
+  /v1/projects/{id}/journal/sync:
+    post:
+      tags: [Journal]
+      operationId: syncJournalEntries
+      summary: Synchronisation par lot hors connexion (jusqu'à 100 entrées/lot)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entries]
+              properties:
+                entries:
+                  type: array
+                  maxItems: 100
+                  items:
+                    $ref: '#/components/schemas/CreateJournalEntryRequest'
+      responses:
+        '200':
+          description: Résultat de synchronisation par entrée (créées, déjà synchronisées, erreurs).
+
+  /v1/projects/{id}/journal/entries/{eid}:
+    patch:
+      tags: [Journal]
+      operationId: editJournalEntry
+      summary: Créer une nouvelle version d'une entrée existante (RG-13, historique immuable)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - name: eid
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UuidV7'
+        - $ref: '#/components/parameters/IfMatchHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body:
+                  type: string
+                tags:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Nouvelle version enregistrée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JournalEntry'
+
+  /v1/projects/{id}/journal:
+    get:
+      tags: [Journal]
+      operationId: listJournalEntries
+      summary: Fil chronologique paginé par curseur (filtres type, jalon, geo_status)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [update, incident, delivery, inspection]
+        - name: milestone_id
+          in: query
+          schema:
+            $ref: '#/components/schemas/UuidV7'
+        - name: geo_status
+          in: query
+          schema:
+            $ref: '#/components/schemas/GeoStatus'
+      responses:
+        '200':
+          description: Entrées du journal.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JournalEntry'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+
+  /v1/projects/{id}/journal/map:
+    get:
+      tags: [Journal]
+      operationId: getJournalGeoJsonMap
+      summary: Points géolocalisés (GeoJSON FeatureCollection) des photos et incidents du chantier
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: GeoJSON léger pour Leaflet.
+          content:
+            application/geo+json:
+              schema:
+                type: object
+                required: [type, features]
+                properties:
+                  type:
+                    type: string
+                    const: FeatureCollection
+                  features:
+                    type: array
+                    items:
+                      type: object
+
+  # ============================================================================
+  # 4. MEDIA-SERVICE
+  # ============================================================================
+  /v1/media/uploads:
+    post:
+      tags: [Media]
+      operationId: initMediaUpload
+      summary: Initialiser une session d'upload signée et reprenable (S3/MinIO)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id, context_type, context_id, media_type, source, mime_type, size_bytes, expected_sha256]
+              properties:
+                project_id:
+                  $ref: '#/components/schemas/UuidV7'
+                context_type:
+                  type: string
+                  enum: [journal, chat, document, expense]
+                context_id:
+                  $ref: '#/components/schemas/UuidV7'
+                media_type:
+                  type: string
+                  enum: [photo, video, file]
+                source:
+                  type: string
+                  enum: [camera_capture, gallery_import]
+                mime_type:
+                  type: string
+                size_bytes:
+                  type: integer
+                  minimum: 1
+                expected_sha256:
+                  type: string
+                  pattern: '^[a-f0-9]{64}$'
+                captured_at:
+                  $ref: '#/components/schemas/IsoDateTimeUtc'
+                gps:
+                  $ref: '#/components/schemas/GpsCoordinates'
+      responses:
+        '201':
+          description: Session d'upload créée avec URL présignée.
+
+  /v1/media/uploads/{id}/complete:
+    post:
+      tags: [Media]
+      operationId: completeMediaUpload
+      summary: Finaliser l'upload, vérifier SHA-256 et lancer compression/miniatures
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '202':
+          description: Empreinte vérifiée, traitement asynchrone lancé.
+
+  /v1/media/{id}/url:
+    get:
+      tags: [Media]
+      operationId: getSignedMediaUrl
+      summary: Obtenir une URL présignée de lecture valide 15 min après contrôle d'accès projet
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - name: variant
+          in: query
+          schema:
+            type: string
+            enum: [thumb, medium, original]
+            default: medium
+      responses:
+        '200':
+          description: URL signée temporaire (15 min).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignedUrlResponse'
+
+  # ============================================================================
+  # 5. CHAT-SERVICE
+  # ============================================================================
+  /v1/projects/{id}/channels:
+    get:
+      tags: [Chat]
+      operationId: listProjectChannels
+      summary: Lister les canaux du chantier (#general + fils contextuels)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Liste des canaux du projet.
+    post:
+      tags: [Chat]
+      operationId: createContextChannel
+      summary: Ouvrir un fil contextuel rattaché à un jalon, une entrée journal ou un média
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel_type, context_id, title]
+              properties:
+                channel_type:
+                  type: string
+                  enum: [milestone_thread, incident_thread, media_thread, direct]
+                context_id:
+                  $ref: '#/components/schemas/UuidV7'
+                title:
+                  type: string
+      responses:
+        '201':
+          description: Canal créé.
+
+  /v1/channels/{cid}/messages:
+    get:
+      tags: [Chat]
+      operationId: listChannelMessages
+      summary: Historique paginé par curseur d'un canal de discussion
+      parameters:
+        - name: cid
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UuidV7'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Messages du canal.
+    post:
+      tags: [Chat]
+      operationId: postChannelMessage
+      summary: Envoyer un message dans un canal (texte, pièce jointe, mentions, GPS optionnel)
+      parameters:
+        - name: cid
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UuidV7'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChatMessageRequest'
+      responses:
+        '201':
+          description: Message enregistré et diffusé sur WebSocket.
+
+  /v1/channels/{cid}/messages/sync:
+    post:
+      tags: [Chat]
+      operationId: syncChannelMessages
+      summary: Synchroniser un lot de messages rédigés hors connexion
+      parameters:
+        - name: cid
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UuidV7'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messages]
+              properties:
+                messages:
+                  type: array
+                  maxItems: 100
+                  items:
+                    $ref: '#/components/schemas/CreateChatMessageRequest'
+      responses:
+        '200':
+          description: Lot synchronisé.
+
+  /v1/channels/{cid}/read:
+    post:
+      tags: [Chat]
+      operationId: markChannelRead
+      summary: Mettre à jour le curseur de lecture (`last_read_message_id`)
+      parameters:
+        - name: cid
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UuidV7'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [last_read_message_id]
+              properties:
+                last_read_message_id:
+                  $ref: '#/components/schemas/UuidV7'
+      responses:
+        '204':
+          description: Curseur mis à jour.
+
+  # ============================================================================
+  # 6. DOCUMENTS-SERVICE (Coffre-fort, Documents terrain sécurisés & Rapports PDF)
+  # ============================================================================
+  /v1/projects/{id}/documents:
+    get:
+      tags: [Documents]
+      operationId: listProjectDocuments
+      summary: Lister les documents versionnés du projet (plans, permis, contrats, factures)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Liste des documents.
+    post:
+      tags: [Documents]
+      operationId: uploadProjectDocument
+      summary: Déposer un document versionné dans le coffre-fort projet
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category, title, media_id, checksum_sha256]
+              properties:
+                category:
+                  type: string
+                  enum: [plan, permit, contract, invoice, other]
+                title:
+                  type: string
+                media_id:
+                  $ref: '#/components/schemas/UuidV7'
+                checksum_sha256:
+                  type: string
+                  pattern: '^[a-f0-9]{64}$'
+                visibility:
+                  type: string
+                  enum: [all_members, professionals_only]
+                  default: all_members
+      responses:
+        '201':
+          description: Document enregistré.
+
+  /v1/kyc-documents:
+    post:
+      tags: [Documents]
+      operationId: submitKycFieldDocument
+      summary: Dépôt sécurisé d'un document terrain ou identité (ACD, Titre Foncier, CNI, RCCM)
+      description: |
+        Stockage isolé chiffré AES-256 (`btp-documents`), scan antivirus ClamAV systématique avant passage à `pending_review`,
+        filigrane dynamique à chaque lecture et visibilité restreinte au déposant et au Super-Admin (`confidential_kyc`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [document_kind, title, mime_type, size_bytes, expected_sha256]
+              properties:
+                project_id:
+                  type: [string, "null"]
+                  format: uuid
+                document_kind:
+                  type: string
+                  enum: [acd, land_title, village_attestation, building_permit, national_id, passport, rccm_license]
+                title:
+                  type: string
+                mime_type:
+                  type: string
+                  enum: [application/pdf, image/jpeg, image/png, image/webp]
+                size_bytes:
+                  type: integer
+                  maximum: 15728640
+                expected_sha256:
+                  type: string
+                  pattern: '^[a-f0-9]{64}$'
+      responses:
+        '201':
+          description: Dépôt initialisé (`pending_scan`) avec URL d'upload présignée à usage unique.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycDocumentUploadResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /v1/kyc-documents/{id}/preview-url:
+    get:
+      tags: [Documents]
+      operationId: getWatermarkedKycPreviewUrl
+      summary: Obtenir une URL présignée (TTL 5 min) avec filigrane dynamique et journalisation d'audit
+      description: |
+        Applique à la volée le filigrane `CONFIDENTIEL NERIA · Consulté par [Nom] · [Date UTC]`.
+        Accessible uniquement au propriétaire du document ou au Super-Admin. Chaque appel est tracé dans `document_access_audit`.
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: URL temporaire filigranée (valide 300 secondes).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatermarkedPreviewResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Document en quarantaine antivirus ou scan non terminé.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
+  /v1/projects/{id}/reports:
+    post:
+      tags: [Documents]
+      operationId: generateProjectReport
+      summary: Générer un rapport PDF périodique sur instantané figé (RG-50)
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [period_start, period_end]
+              properties:
+                period_start:
+                  type: string
+                  format: date
+                period_end:
+                  type: string
+                  format: date
+      responses:
+        '202':
+          description: Génération PDF démarrée via Gotenberg.
+
+  /v1/reports/{id}:
+    get:
+      tags: [Documents]
+      operationId: getReport
+      summary: Consulter les métadonnées et l'URL signée du rapport PDF
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Métadonnées du rapport et URL signée.
+
+  /v1/reports/{id}/share:
+    post:
+      tags: [Documents]
+      operationId: shareReport
+      summary: Générer un lien de partage immuable (RG-51) et déclencher l'envoi WhatsApp
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      responses:
+        '201':
+          description: Lien de partage créé.
+
+  # ============================================================================
+  # 7. NOTIFICATIONS-SERVICE
+  # ============================================================================
+  /v1/me/notification-preferences:
+    get:
+      tags: [Notifications]
+      operationId: getNotificationPreferences
+      summary: Lire les préférences de notification de l'utilisateur
+      responses:
+        '200':
+          description: Préférences actuelles.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+    put:
+      tags: [Notifications]
+      operationId: updateNotificationPreferences
+      summary: Mettre à jour canal préféré, digest 18h Abidjan, heures calmes et escalade chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferences'
+      responses:
+        '200':
+          description: Préférences mises à jour.
+
+  /v1/notifications:
+    get:
+      tags: [Notifications]
+      operationId: listNotifications
+      summary: Historique paginé par curseur des notifications reçues
+      parameters:
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Liste des notifications.
+
+  /v1/webhooks/whatsapp:
+    post:
+      tags: [Notifications]
+      operationId: receiveWhatsappWebhook
+      summary: Webhook statuts de livraison WhatsApp Business API (bascule SMS sur échec, RG-22)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Webhook acquitté.
+
+  /v1/webhooks/sms:
+    post:
+      tags: [Notifications]
+      operationId: receiveSmsWebhook
+      summary: Webhook statuts de livraison passerelle SMS locale
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Webhook acquitté.
+
+  # ============================================================================
+  # 8. SUPER-ADMIN COCKPIT (FONDATEUR UNIQUEMENT)
+  # ============================================================================
+  /v1/admin/overview:
+    get:
+      tags: [SuperAdmin]
+      operationId: getAdminOverview
+      summary: Vue globale temps réel du Cockpit Fondateur (KPIs, projets actifs, KYC en attente, alertes DLQ)
+      security:
+        - SuperAdminAuth: []
+      responses:
+        '200':
+          description: Tableau de bord synthétique Super-Admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOverview'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/users:
+    get:
+      tags: [SuperAdmin]
+      operationId: listAdminUsers
+      summary: Lister tous les utilisateurs de la plateforme (filtres rôle, statut, recherche)
+      security:
+        - SuperAdminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - name: global_role
+          in: query
+          schema:
+            type: string
+            enum: [owner, professional, admin, super_admin]
+        - name: query
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Liste paginée des utilisateurs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserProfile'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/kyc-documents:
+    get:
+      tags: [SuperAdmin]
+      operationId: listAdminKycDocuments
+      summary: File de vérification des dossiers documentaires d'entrée (ACD, Titres Fonciers, CNI, RCCM)
+      security:
+        - SuperAdminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - name: verification_status
+          in: query
+          schema:
+            type: string
+            enum: [pending_scan, pending_review, approved, rejected, quarantined]
+      responses:
+        '200':
+          description: Liste des documents KYC à contrôler.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KycDocument'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/kyc-documents/{id}/review:
+    post:
+      tags: [SuperAdmin]
+      operationId: reviewAdminKycDocument
+      summary: Approuver ou refuser un document terrain/KYC (trace d'audit + événement KycDocumentReviewed)
+      description: |
+        En cas de refus (`rejected`), un motif est obligatoire et le document est programmé pour purge automatique après 30 jours (conformité ARTCI).
+      security:
+        - SuperAdminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approved, rejected]
+                reason:
+                  type: string
+                  description: Obligatoire si decision = rejected.
+      responses:
+        '200':
+          description: Décision enregistrée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycDocument'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /v1/admin/services-health:
+    get:
+      tags: [SuperAdmin]
+      operationId: getAdminServicesHealth
+      summary: État de santé des 7 microservices et de l'infrastructure (PostgreSQL, RabbitMQ/DLQ, Redis, MinIO, Traefik, Gotenberg, ClamAV)
+      security:
+        - SuperAdminAuth: []
+      responses:
+        '200':
+          description: Rapport de santé temps réel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicesHealthReport'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/admin/audit-logs:
+    get:
+      tags: [SuperAdmin]
+      operationId: listAdminAuditLogs
+      summary: Journal d'audit immuable (connexions, consultations documents filigranés, décisions Super-Admin)
+      security:
+        - SuperAdminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - name: actor_user_id
+          in: query
+          schema:
+            $ref: '#/components/schemas/UuidV7'
+        - name: action
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Entrées d'audit paginées par curseur.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditLogEntry'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT RS256 émis par identity-service (TTL 15 min), validé via JWKS.
+    SuperAdminAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT RS256 avec claim `global_role = super_admin` et vérification MFA/OTP active.
+
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UuidV7'
+    CursorQuery:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Curseur opaque retourné par la page précédente.
+    LimitQuery:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Clé d'idempotence (UUID) conservée 24 h pour éviter les doublons.
+    IfMatchHeader:
+      name: If-Match
+      in: header
+      required: true
+      schema:
+        type: string
+      description: Version courante de la ressource pour le contrôle de concurrence optimiste.
+    CorrelationIdHeader:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    Unauthorized:
+      description: Authentification absente, expirée ou invalide.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Forbidden:
+      description: Accès refusé (cloisonnement tenant ou rôle insuffisant).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    NotFound:
+      description: Ressource introuvable.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Conflict:
+      description: Conflit de version (If-Match) ou contrainte métier.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ValidationError:
+      description: Données invalides.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    TooManyRequests:
+      description: Limite de débit atteinte.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+
+  schemas:
+    UuidV7:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      example: "019372a1-8c3e-7f00-9c12-4a2b1c9d0001"
+
+    IsoDateTimeUtc:
+      type: string
+      format: date-time
+      example: "2026-11-28T18:00:00Z"
+
+    FcfaAmount:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Montant entier en Francs CFA (XOF), sans décimales.
+      example: 1500000
+
+    GeoStatus:
+      type: string
+      enum: [verified_on_site, outside_geofence, no_gps, gallery_import]
+
+    GpsCoordinates:
+      type: object
+      required: [latitude, longitude]
+      properties:
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        accuracy_m:
+          type: [number, "null"]
+          minimum: 0
+
+    PaginationMeta:
+      type: object
+      required: [limit, has_more]
+      properties:
+        limit:
+          type: integer
+        has_more:
+          type: boolean
+        next_cursor:
+          type: [string, "null"]
+
+    ProblemDetails:
+      type: object
+      required: [type, title, status, detail, correlation_id]
+      properties:
+        type:
+          type: string
+          format: uri
+          example: "https://api.neria.ci/problems/validation-error"
+        title:
+          type: string
+          example: "Données invalides"
+        status:
+          type: integer
+          example: 422
+        detail:
+          type: string
+          example: "La somme des poids des jalons doit être égale à 100 %."
+        correlation_id:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    AuthTokenResponse:
+      type: object
+      required: [access_token, refresh_token, token_type, expires_in_seconds]
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+          const: Bearer
+        expires_in_seconds:
+          type: integer
+          example: 900
+
+    LegalConsent:
+      type: object
+      required: [id, user_id, document_type, document_version, accepted_at]
+      properties:
+        id:
+          $ref: '#/components/schemas/UuidV7'
+        user_id:
+          $ref: '#/components/schemas/UuidV7'
+        document_type:
+          type: string
+          enum: [cgu_intermediary, privacy_policy_artci, project_disclaimer]
+        document_version:
+          type: string
+        project_id:
+          type: [string, "null"]
+          format: uuid
+        accepted_at:
+          $ref: '#/components/schemas/IsoDateTimeUtc'
+
+    UserProfile:
+      type: object
+      required: [id, full_name, phone_e164, global_role, locale]
+      properties:
+        id:
+          $ref: '#/components/schemas/UuidV7'
+        full_name:
+          type: string
+        phone_e164:
+          type: string
+        email:
+          type: [string, "null"]
+          format: email
+        global_role:
+          type: string
+          enum: [owner, professional, admin, super_admin]
+        locale:
+          type: string
+          default: fr_CI
+        consent_accepted_at:
+          type: [string, "null"]
+          format: date-time
+        last_login_at:
+          type: [string, "null"]
+          format: date-time
+
+    Organization:
+      type: object
+      required: [id, name, type, country_code, status]
+      properties:
+        id:
+          $ref: '#/components/schemas/UuidV7'
+        name:
+          type: string
+        type:
+          type: string
+          enum: [individual, architect_firm, contractor, developer]
+        country_code:
+          type: string
+        status:
+          type: string
+          enum: [active, suspended]
+
+    Subscription:
+      type: object
+      required: [id, organization_id, plan_code, max_active_projects, status]
+      properties:
+        id:
+          $ref: '#/components/schemas/UuidV7'
+        organization_id:
+          $ref: '#/components/schemas/UuidV7'
+        plan_code:
+          type: string
+          enum: [pilot_free, diaspora_15k, pro_40k, enterprise]
+        max_active_projects:
+          type: integer
+        status:
+          type: string
+          enum: [active, past_due_readonly, cancelled]
+        readonly_since:
+          type: [string, "null"]
+          format: date-time
+        current_period_end:
+          type: [string, "null"]
+          format: date-time
+
+    MilestoneTemplate:
+      type: object
+      required: [id, code, name, items]
+      properties:
+        id:
+          $ref: '#/components/schemas/UuidV7'
+        code:
+          type: string
+          enum: [villa, immeuble, renovation]
+        name:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+            required: [title, weight_pct, order]
+            properties:
+              title:
+                type: string
+              weight_pct:
+                type: number
+              order:
+                type: integer
+
+    CreateProjectRequest:
+      type: object
+      required: [name, construction_type, city, latitude, longitude, planned_budget_fcfa]
+      properties:
+        name:
+          type: string
+        construction_type:
+          type: string
+          enum: [villa, immeuble, renovation, autre]
+        address_text:
+          type: string
+        city:
+          type: string
+        commune:
+          type: string
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        geofence_radius_m:
+          type: integer
+          default: 200
+        milestone_template_code:
+          type: string
+        planned_budget_fcfa:
+          $ref: '#/components/schemas/FcfaAmount'
+
+    ProjectSummary:
+      type: object
+      required: [id, organization_id, name, construction_type, latitude, longitude, geofence_radius_m, global_progress_pct, status, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/UuidV7'
+        organization_id:
+          $ref: '#/components/schemas/UuidV7'
+        name:
+          type: string
+        construction_type:
+          type: string
+          enum: [villa, immeuble, renovation, autre]
+        city:
+          type: string
+        commune:
+          type: [string, "null"]
+        latitude:
+          type: number
+        longitude:
+          type: number
+        geofence_radius_m:
+          type: integer
+        global_progress_pct:
+          type: number
+        planned_budget_fcfa:
+          $ref: '#/components/schemas/FcfaAmount'
+        status:
+          type: string
+          enum: [active, paused, completed, archived]
+        version:
+          type: integer
+
+    Milestone:
+      type: object
+      required: [id, project_id, title, order_index, weight_pct, progress_pct, status, version]
+      properties:
+        id:
+          $ref: '#/components/schemas/UuidV7'
+        project_id:
+          $ref: '#/components/schemas/UuidV7'
+        title:
+          type: string
+        order_index:
+          type: integer
+        weight_pct:
+          type: number
+        progress_pct:
+          type: integer
+          minimum: 0
+          maximum: 100
+        status:
+          type: string
+          enum: [upcoming, in_progress, completed, validated, contested, delayed]
+        version:
+          type: integer
+
+    ProjectDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProjectSummary'
+        - type: object
+          properties:
+            milestones:
+              type: array
+              items:
+                $ref: '#/components/schemas/Milestone'
+
+    CreateJournalEntryRequest:
+      type: object
+      required: [client_entry_id, entry_type, body, captured_at]
+      properties:
+        client_entry_id:
+          $ref: '#/components/schemas/UuidV7'
+        milestone_id:
+          type: [string, "null"]
+          format: uuid
+        entry_type:
+          type: string
+          enum: [update, incident, delivery, inspection]
+        severity:
+          type: string
+          enum: [normal, important, critical]
+          default: normal
+        tags:
+          type: array
+          items:
+            type: string
+        body:
+          type: string
+        captured_at:
+          $ref: '#/components/schemas/IsoDateTimeUtc'
+        gps:
+          $ref: '#/components/schemas/GpsCoordinates'
+        media_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/UuidV7'
+
+    JournalEntry:
+      type: object
+      required: [id, organization_id, project_id, author_user_id, client_entry_id, entry_type, severity, body, captured_at, geo_status, current_version]
+      properties:
+        id:
+          $ref: '#/components/schemas/UuidV7'
+        organization_id:
+          $ref: '#/components/schemas/UuidV7'
+        project_id:
+          $ref: '#/components/schemas/UuidV7'
+        milestone_id:
+          type: [string, "null"]
+          format: uuid
+        author_user_id:
+          $ref: '#/components/schemas/UuidV7'
+        client_entry_id:
+          $ref: '#/components/schemas/UuidV7'
+        entry_type:
+          type: string
+          enum: [update, incident, delivery, inspection]
+        severity:
+          type: string
+          enum: [normal, important, critical]
+        body:
+          type: string
+        captured_at:
+          $ref: '#/components/schemas/IsoDateTimeUtc'
+        distance_from_site_m:
+          type: [number, "null"]
+        geo_status:
+          $ref: '#/components/schemas/GeoStatus'
+        current_version:
+          type: integer
+
+    SignedUrlResponse:
+      type: object
+      required: [url, expires_at]
+      properties:
+        url:
+          type: string
+          format: uri
+        expires_at:
+          $ref: '#/components/schemas/IsoDateTimeUtc'
+
+    CreateChatMessageRequest:
+      type: object
+      required: [client_message_id, message_type]
+      properties:
+        client_message_id:
+          $ref: '#/components/schemas/UuidV7'
+        message_type:
+          type: string
+          enum: [text, media, location]
+        body:
+          type: [string, "null"]
+        media_id:
+          type: [string, "null"]
+          format: uuid
+        gps:
+          $ref: '#/components/schemas/GpsCoordinates'
+        reply_to_message_id:
+          type: [string, "null"]
+          format: uuid
+        mentions:
+          type: array
+          items:
+            $ref: '#/components/schemas/UuidV7'
+
+    KycDocument:
+      type: object
+      required: [id, organization_id, uploader_user_id, document_kind, title, antivirus_status, verification_status, checksum_sha256, created_at]
+      properties:
+        id:
+          $ref: '#/components/schemas/UuidV7'
+        organization_id:
+          $ref: '#/components/schemas/UuidV7'
+        project_id:
+          type: [string, "null"]
+          format: uuid
+        uploader_user_id:
+          $ref: '#/components/schemas/UuidV7'
+        document_kind:
+          type: string
+          enum: [acd, land_title, village_attestation, building_permit, national_id, passport, rccm_license]
+        title:
+          type: string
+        antivirus_status:
+          type: string
+          enum: [pending, clean, infected]
+        verification_status:
+          type: string
+          enum: [pending_scan, pending_review, approved, rejected, quarantined]
+        checksum_sha256:
+          type: string
+        reviewed_by_admin_id:
+          type: [string, "null"]
+          format: uuid
+        review_reason:
+          type: [string, "null"]
+        purge_scheduled_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          $ref: '#/components/schemas/IsoDateTimeUtc'
+
+    KycDocumentUploadResponse:
+      type: object
+      required: [document, upload_url, expires_at]
+      properties:
+        document:
+          $ref: '#/components/schemas/KycDocument'
+        upload_url:
+          type: string
+          format: uri
+        expires_at:
+          $ref: '#/components/schemas/IsoDateTimeUtc'
+
+    WatermarkedPreviewResponse:
+      type: object
+      required: [preview_url, watermark_text, ttl_seconds, expires_at, audit_id]
+      properties:
+        preview_url:
+          type: string
+          format: uri
+        watermark_text:
+          type: string
+          example: "CONFIDENTIEL NERIA · Consulté par Admin · 2026-11-28T15:30:00Z"
+        ttl_seconds:
+          type: integer
+          const: 300
+        expires_at:
+          $ref: '#/components/schemas/IsoDateTimeUtc'
+        audit_id:
+          $ref: '#/components/schemas/UuidV7'
+
+    NotificationPreferences:
+      type: object
+      required: [preferred_channel, digest_enabled, digest_hour_abidjan, quiet_start_hour, quiet_end_hour, chat_offline_escalation]
+      properties:
+        preferred_channel:
+          type: string
+          enum: [whatsapp, sms, email]
+        digest_enabled:
+          type: boolean
+        digest_hour_abidjan:
+          type: integer
+          minimum: 0
+          maximum: 23
+        quiet_start_hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        quiet_end_hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        chat_offline_escalation:
+          type: boolean
+
+    AdminOverview:
+      type: object
+      required: [total_users, total_organizations, active_projects, pending_kyc_documents, dlq_messages_count, generated_at]
+      properties:
+        total_users:
+          type: integer
+        total_organizations:
+          type: integer
+        active_projects:
+          type: integer
+        pending_kyc_documents:
+          type: integer
+        dlq_messages_count:
+          type: integer
+        generated_at:
+          $ref: '#/components/schemas/IsoDateTimeUtc'
+
+    ServicesHealthReport:
+      type: object
+      required: [overall_status, checked_at, microservices, infrastructure]
+      properties:
+        overall_status:
+          type: string
+          enum: [healthy, degraded, critical]
+        checked_at:
+          $ref: '#/components/schemas/IsoDateTimeUtc'
+        microservices:
+          type: array
+          items:
+            type: object
+            required: [name, status, latency_ms]
+            properties:
+              name:
+                type: string
+                enum: [identity-service, projects-service, journal-service, media-service, chat-service, documents-service, notifications-service]
+              status:
+                type: string
+                enum: [up, degraded, down]
+              latency_ms:
+                type: integer
+              version:
+                type: string
+        infrastructure:
+          type: array
+          items:
+            type: object
+            required: [component, status]
+            properties:
+              component:
+                type: string
+                enum: [postgresql, rabbitmq, redis, minio, traefik, gotenberg, clamav]
+              status:
+                type: string
+                enum: [up, degraded, down]
+              dlq_depth:
+                type: [integer, "null"]
+
+    AuditLogEntry:
+      type: object
+      required: [id, actor_user_id, action, resource_type, correlation_id, created_at]
+      properties:
+        id:
+          $ref: '#/components/schemas/UuidV7'
+        organization_id:
+          type: [string, "null"]
+          format: uuid
+        actor_user_id:
+          $ref: '#/components/schemas/UuidV7'
+        action:
+          type: string
+        resource_type:
+          type: string
+        resource_id:
+          type: [string, "null"]
+          format: uuid
+        ip_address:
+          type: [string, "null"]
+        correlation_id:
+          type: string
+        created_at:
+          $ref: '#/components/schemas/IsoDateTimeUtc'
